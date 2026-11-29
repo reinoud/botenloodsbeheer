@@ -36,7 +36,8 @@ def zoek(term, met_leden=True):
     term = schoon(term)
     if len(term) < MIN_TEKENS:
         return None
-    # shortcut: alle treffers worden geladen en daarna afgekapt; bij ongeveer 600 rijen volstaat dat.
+    # shortcut: alle treffers worden geladen en daarna afgekapt; bij ongeveer 600 rijen volstaat
+    # dat.
     gevonden = db.session.scalars(
         select(Boot).outerjoin(Boot.lid).outerjoin(Boot.plaats)
         .where(or_(leden.bevat(Boot.naam, term), leden.bevat(Lid.naam, term),

@@ -56,7 +56,8 @@ def inloggen_wachtwoord():
     if not b:
         flash(MISLUKT, "fout")
         return redirect(url_for("web.inloggen", volgende=volgende))
-    # Het doel gaat mee in de halve sessie die na het wachtwoord al bestaat; vóór het wachtwoord komt er geen cookie (#9).
+    # Het doel gaat mee in de halve sessie die na het wachtwoord al bestaat; vóór het wachtwoord
+    # komt er geen cookie (#9).
     session.clear()
     session.update(totp_beheerder=b.id, totp_tot=int(time.time()) + TOTP_STAP_GELDIG, volgende=volgende)
     return redirect(url_for("web.inloggen_code"))

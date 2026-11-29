@@ -44,9 +44,10 @@ def opschonen(dag):
     logregels = db.session.execute(
         delete(Logregel).where(Logregel.tijdstip < jaren_terug(datetime.now(UTC), BEWAARJAREN))
     ).rowcount
-    # Vóór de leden: daarna zou ON DELETE SET NULL de koppeling al gewist hebben. De voorwaarden staan in
-    # de DELETE zelf, zodat PostgreSQL de rij opnieuw toetst na een gelijktijdige rolwijziging of koppeling.
-    # Core-delete: session.delete leest alle kolommen, en de worker leest er vier (ADR-007).
+    # Vóór de leden: daarna zou ON DELETE SET NULL de koppeling al gewist hebben. De voorwaarden
+    # staan in de DELETE zelf, zodat PostgreSQL de rij opnieuw toetst na een gelijktijdige
+    # rolwijziging of koppeling. Core-delete: session.delete leest alle kolommen, en de worker leest
+    # er vier (ADR-007).
     kijkers = db.session.execute(
         delete(Beheerder).where(Beheerder.rol == "kijker",
                                 Beheerder.lid_id.in_(select(Lid.id).where(oud_lid(dag))))

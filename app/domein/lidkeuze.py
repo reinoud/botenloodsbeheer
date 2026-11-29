@@ -13,8 +13,9 @@ from app.domein import leden
 from app.domein.zoekopdracht import MIN_TEKENS, schoon
 
 MAX_TREFFERS = 10
-# "Naam (lidnummer)" kan 100 + 2 + 20 + 1 tekens zijn (Lid.naam, Lid.lidnummer): een kortere grens kapt
-# het lidnummer af, en dan herkent veld() de tekst niet meer als de keuze van een bestaande boot (#316).
+# "Naam (lidnummer)" kan 100 + 2 + 20 + 1 tekens zijn (Lid.naam, Lid.lidnummer): een kortere grens
+# kapt het lidnummer af, en dan herkent veld() de tekst niet meer als de keuze van een bestaande
+# boot (#316).
 MAX_TEKENS = 123
 CLUBBOOT = "clubboot"  # de term die de clubboot als treffer geeft, en de waarde van zijn rondje
 TE_KORT = f"Geef minstens {MIN_TEKENS} tekens op. Zoek op een deel van de naam of op het lidnummer."
@@ -24,7 +25,8 @@ ONGELDIG = "Dit lid kan niet worden gekozen. Zoek opnieuw."
 KEUZES_ONGELDIG = "De keuzes kloppen niet meer. Ververs de pagina en probeer het opnieuw."
 EIGENAAR_LEEG = ("Vul een eigenaar in. Een boot van een lid of oud-lid kan niet zonder eigenaar. "
                  "Zoek op naam of lidnummer.")
-# Het veld Eigenaar van een bestaande boot is gevuld met "Naam (lidnummer)": zoeken daarop zoekt het nummer.
+# Het veld Eigenaar van een bestaande boot is gevuld met "Naam (lidnummer)": zoeken daarop zoekt het
+# nummer.
 _LABEL = re.compile(r".+ \(([^()]+)\)")
 
 

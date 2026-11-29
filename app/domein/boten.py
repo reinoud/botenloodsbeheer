@@ -177,8 +177,8 @@ def boot_wijzigen(boot_id, naam, bootsoort_id, lid_id, actor, clubboot=False):
         db.session.rollback()  # geen verschil: geen logregel, en het slot vrij
         return b
     # Besluit stakeholder 2026-11-01: een andere eigenaar haalt de boot van de wachtlijst. Een boot
-    # waarvan de eigenaar onbekend was, houdt zijn plek: er verandert dan niemand (#204). Een oud-lid
-    # als nieuwe eigenaar haalt hem er altijd af, met reden oud-lid (#298, besluit 27).
+    # waarvan de eigenaar onbekend was, houdt zijn plek: er verandert dan niemand (#204). Een
+    # oud-lid als nieuwe eigenaar haalt hem er altijd af, met reden oud-lid (#298, besluit 27).
     if b.wachtlijst is not None:
         if eigenaar is not None and lid_id != oud_lid_id and leden.is_oud_lid(eigenaar):
             wachtlijst._eraf(b.wachtlijst, actor, "oud-lid")

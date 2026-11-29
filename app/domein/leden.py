@@ -288,7 +288,8 @@ def importeer(records, actor):
         _run_afsluiten("mislukt", foutmelding=str(fout))
         db.session.commit()
         raise
-    # De lijst gaat alleen naar taakrun; het antwoord aan de container (en zijn log) houdt alleen tellingen.
+    # De lijst gaat alleen naar taakrun; het antwoord aan de container (en zijn log) houdt alleen
+    # tellingen.
     _run_afsluiten("geslaagd", aantallen | ({ONGELDIGE_LEDEN: ongeldige} if aantallen["ongeldig"] else {}))
     db.session.commit()
     return aantallen

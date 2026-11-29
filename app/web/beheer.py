@@ -187,7 +187,8 @@ def _importvelden(uitkomsten, gezocht):
     for u in uitkomsten:
         if u.uitkomst == bezetting_csv.OVERGESLAGEN or not (u.eigenaar_open or u.via == "keuze"):
             continue
-        # Een opgeslagen keuze krijgt een term die haar terugvindt: Zoeken elders laat haar zo staan.
+        # Een opgeslagen keuze krijgt een term die haar terugvindt: Zoeken elders laat haar zo
+        # staan.
         start = _lidtekst(u.lid) if u.via == "keuze" else u.tekst["eigenaar"] or u.tekst["lidnummer"]
         velden[u.regel] = gezocht.get(str(u.regel)) or (
             lidkeuze.veld_gekozen(start, u.lid) if u.via == "keuze" else lidkeuze.Keuzeveld(start))
@@ -471,8 +472,9 @@ def _boot_scherm(boot_id, code=200, eigenaarveld=None):
     Boot wijzigen open; anders toont het veld de huidige eigenaar."""
     b = _of_404(boten.boot, boot_id)
     oud_lid = b.lid is not None and leden.is_oud_lid(b.lid)
-    # #132, #205: een boot zonder plaats kiest uit de vrije plaatsen die toewijzen accepteert;
-    # een clubboot ook uit de clubplaatsen. Bij een oud-lid buiten de termijn toont boot.html ze niet (#298).
+    # #132, #205: een boot zonder plaats kiest uit de vrije plaatsen die toewijzen accepteert; een
+    # clubboot ook uit de clubplaatsen. Bij een oud-lid buiten de termijn toont boot.html ze niet
+    # (#298).
     vrij = indeling.vrije_plaatsen(b.bootsoort_id, ook_club=b.clubboot)
     return render_template("boot.html", boot=b, regels=log.regels([f"boot:{b.id}"]),
                            bootsoorten=indeling.bootsoorten(),
@@ -617,7 +619,8 @@ def leden_ophalen():
     return redirect(url_for("web.import_export_scherm"))
 
 
-# Gebruikers (BLB-023, BLB-050): in de interface heten de beheerders gebruikers, met een rol (ADR-015)
+# Gebruikers (BLB-023, BLB-050): in de interface heten de beheerders gebruikers, met een rol
+# (ADR-015)
 
 
 @bp.get("/beheerders")
@@ -690,7 +693,8 @@ def _link(code, titel, uitleg):
 @inloggen_vereist
 @recent_ingelogd
 def beheerder_uitnodigen():
-    # De rol gaat als expliciet veld mee, zonder voorkeur: een ontbrekende rol geeft een foutmelding.
+    # De rol gaat als expliciet veld mee, zonder voorkeur: een ontbrekende rol geeft een
+    # foutmelding.
     code = uitvoeren(beheerders.uitnodigen, request.form.get("gebruikersnaam", "").strip(),
                      request.form.get("rol", ""))
     if code is None:
@@ -707,7 +711,8 @@ def beheerder_rol(beheerder_id):
     naam = uitvoeren(beheerders.rol_wijzigen, beheerder_id, rol)
     if naam is None:
         return redirect(url_for("web.beheerders_overzicht"))
-    # Wie zichzelf kijker maakt, kan Gebruikers niet meer openen: terug naar Rekoverzicht met een melding.
+    # Wie zichzelf kijker maakt, kan Gebruikers niet meer openen: terug naar Rekoverzicht met een
+    # melding.
     if beheerder_id == g.beheerder.id and rol == "kijker":
         flash("Je bent nu kijker: je ziet de loods en wijzigt niets. Je persoonlijke tokens zijn ingetrokken. "
               "Gebruikers kun je niet meer openen.", "info")

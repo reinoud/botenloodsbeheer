@@ -133,7 +133,8 @@ def uploaden(data, actor):
         db.session.rollback()
         naam = fout.orig.diag.constraint_name
         if naam != "bezettingsimport_enige_key":
-            # fout.orig kan in DETAIL de hele rij met de regels uit het bestand noemen: niet opnieuw opwerpen.
+            # fout.orig kan in DETAIL de hele rij met de regels uit het bestand noemen: niet opnieuw
+            # opwerpen.
             raise RuntimeError(f"Onverwachte databasefout bij het uploaden (constraint {naam}).") from None
         raise Regelfout("Er loopt al een bezettingsimport. Bevestig of annuleer die eerst.") from None
 
@@ -258,8 +259,8 @@ def beoordeel(imp, vers=False):
         u = Uitkomst(r["regel"], {k: r[k] for k in KOLOMMEN}, keuze=imp.keuzes.get(nr, ""),
                      soortkeuze=imp.keuzes.get(SOORT + nr, ""))
         uitkomsten.append(u)
-        # shortcut: "overslaan" als eigenaar- of soortwaarde is de oude opslag van een import die bij de
-        # upgrade liep (hooguit 2 uur); weghalen na de uitrol van #295.
+        # shortcut: "overslaan" als eigenaar- of soortwaarde is de oude opslag van een import die
+        # bij de upgrade liep (hooguit 2 uur); weghalen na de uitrol van #295.
         if imp.keuzes.get(OVERSLAAN + nr) or "overslaan" in (u.keuze, u.soortkeuze):
             u.uitkomst = OVERGESLAGEN
         else:
@@ -446,7 +447,8 @@ def bevestigen(actor):
             for u in acties:
                 toewijzing._toewijzen(u.plaats, u.boot, actor)
         except Regelfout:
-            # De regels zijn net gecontroleerd; de melding van de kern noemt een boot uit het bestand.
+            # De regels zijn net gecontroleerd; de melding van de kern noemt een boot uit het
+            # bestand.
             raise Regelfout(NIET_UITGEVOERD) from None
         aantallen = _afronden(imp, eerste, uitkomsten, actor)
     except Exception:

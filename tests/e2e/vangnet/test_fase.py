@@ -51,7 +51,7 @@ def app_antwoordt_web():
 
 
 def app_antwoordt_api():
-    status, r, tekst = roep(API, API.path + "/ik")  # zonder token: 401 van de app zelf
+    status, _, tekst = roep(API, API.path + "/ik")  # zonder token: 401 van de app zelf
     assert status == 401 and json.loads(tekst)["fout"] == "Geen toegang.", (status, tekst[:80])
 
 

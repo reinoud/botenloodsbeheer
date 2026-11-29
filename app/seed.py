@@ -83,8 +83,8 @@ def seed(echo=print):
     def boot(eigenaar, oud_lid=False, soorten=SOORTEN, club=False):
         naam = f"{r.choice(NAMEN)} {r.randint(1, 99)}"
         if oud_lid:
-            # De boot bestond al voor de opzegging; de seed legt hem rechtstreeks vast, ook voor een oud-lid
-            # buiten de bewaartermijn (boot_aanmaken weigert die, #298).
+            # De boot bestond al voor de opzegging; de seed legt hem rechtstreeks vast, ook voor een
+            # oud-lid buiten de bewaartermijn (boot_aanmaken weigert die, #298).
             b = Boot(naam=naam, bootsoort_id=soort[r.choice(soorten)], lid_id=eigenaar)
             db.session.add(b)
             db.session.flush()

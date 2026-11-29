@@ -33,8 +33,9 @@ RECENT = 10 * 60
 OPNIEUW = "Je inlog is ouder dan 10 minuten. Log opnieuw in en probeer het nog eens."
 
 
-# De endpoints die een kijker mag openen; alles wat hier niet in staat is voor hem dicht, ook een nieuwe
-# route (ADR-015). Alleen de POST-routes onder Eigen inlog mag een kijker doen (besluit 8, #322).
+# De endpoints die een kijker mag openen; alles wat hier niet in staat is voor hem dicht, ook een
+# nieuwe route (ADR-015). Alleen de POST-routes onder Eigen inlog mag een kijker doen (besluit 8,
+# #322).
 KIJKER_TOEGESTAAN = frozenset(f"web.{naam}" for naam in (
     # Inzien
     "start", "rekoverzicht", "vrije_plaatsen", "boten_overzicht", "boten_zonder_plaats", "boot_detail", "plaats_detail", "zoeken",
@@ -184,22 +185,23 @@ FOUTEN = {400: ("Ongeldig verzoek", "Deze aanvraag klopt niet. Ga terug en probe
                 "Dit adres leidt nergens heen. Misschien is de link verouderd of staat er een tikfout in.")}
 
 
-# app_errorhandler: een onbekend adres raakt geen view van de blueprint, dus before_request is niet gelopen
-# en g.beheerder niet gezet. De sessie lezen we hier opnieuw, zonder de kijkerweigering (BV-95, #341).
-# De dienst api registreert deze blueprint niet en houdt zijn eigen JSON-fouten.
+# app_errorhandler: een onbekend adres raakt geen view van de blueprint, dus before_request is niet
+# gelopen en g.beheerder niet gezet. De sessie lezen we hier opnieuw, zonder de kijkerweigering
+# (BV-95, #341). De dienst api registreert deze blueprint niet en houdt zijn eigen JSON-fouten.
 @bp.app_errorhandler(400)
 @bp.app_errorhandler(403)
 @bp.app_errorhandler(404)
 def foutpagina(fout):
     g.beheerder = _sessiebeheerder()
     kop, tekst = FOUTEN[fout.code]
-    # no-store zoals niet_bewaren: die after_request van het blueprint loopt niet bij een onbekend adres.
+    # no-store zoals niet_bewaren: die after_request van het blueprint loopt niet bij een onbekend
+    # adres.
     return (render_template("fout.html", foutcode=fout.code, kop=kop, tekst=tekst), fout.code,
             {"Cache-Control": "no-store"})
 
 
-# app_errorhandler: MAX_CONTENT_LENGTH weigert al vóór de route en vóór CSRF. Terug naar het formulier
-# met een melding en het blok open; elders blijft het de standaard 413.
+# app_errorhandler: MAX_CONTENT_LENGTH weigert al vóór de route en vóór CSRF. Terug naar het
+# formulier met een melding en het blok open; elders blijft het de standaard 413.
 @bp.app_errorhandler(RequestEntityTooLarge)
 def bestand_te_groot(fout):
     # Lichaam weglezen, om dezelfde reden als in app.api (#91). Traefik begrenst het op 25 MB.
