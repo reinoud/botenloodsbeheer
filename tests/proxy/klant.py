@@ -85,9 +85,13 @@ def herkomst(code, antwoord, lichaam):
 def wacht():
     if os.environ.get("WACHT") == "1":
         # Traefik kent de router pas als api gezond is en het event verwerkt is; tot dan 404.
+        # Een nieuwe Traefik luistert soms nog niet: een geweigerde verbinding telt als 404 (#469).
         for _ in range(40):
-            if aanroep()[0] != 404:
-                break
+            try:
+                if aanroep()[0] != 404:
+                    break
+            except ConnectionRefusedError:
+                pass
             time.sleep(0.5)
 
 

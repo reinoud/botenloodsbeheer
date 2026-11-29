@@ -61,7 +61,7 @@ De migratienotitie van v3.7.18 noemt drie punten: een lengtegrens voor BasicAuth
 | Proef | Uitkomst v3.7.18 | Gelijk aan v3.7.17 |
 |-------|------------------|--------------------|
 | `tests/proxy/draai.sh` | 24 controles geslaagd in 184 s, exitcode 0, geen restanten van `proxytest` in `docker ps -a` en `docker network ls` | Ja (alle controles slagen) |
-| Gecodeerd pad (ADR-013): `/%2Finloggen`, `/%2finloggen/code`, `/%2Fuitnodiging/abc`, `%5C`, `%00`, `%252F`, `/.%2F`, `GET /api%2Fv1/ik`, `/api/v1/%2Fik` | 400 met de opties aan, ook zonder de laag in de applicatie; met alleen de laag in de applicatie ook 400; zonder beide verwerkt Flask het pad | Ja, in alle vier de configuraties |
+| Gecodeerd pad (ADR-013): `/%2Finloggen`, `/%2finloggen/code`, `/%2Fuitnodiging/abc`, `%5C`, `%00`, `%252F`, `/.%2F`, `GET /api%2Fv1/ik`, `/api/v1/%2Fik` (op intern, via draai.sh; op websecure 404 van Traefik, geen router, #469) | 400 met de opties aan, ook zonder de laag in de applicatie; met alleen de laag in de applicatie ook 400; zonder beide verwerkt Flask het pad | Ja, in alle vier de configuraties |
 | `/%69nloggen`, `/%61pi/v1/ik`, `/%2E%2E/inloggen` | Traefik decodeert vóór de routering: `/%69nloggen` valt onder de rate limit van `inloggen` (429 na de burst), de andere twee komen als `/api/v1/ik` en `/inloggen` binnen | Ja |
 | Host-matcher met `proef.invalid`, met poort, in hoofdletters, met punt | 200 | Ja |
 | Host met `%20` achter de naam | 404 | Ja |
