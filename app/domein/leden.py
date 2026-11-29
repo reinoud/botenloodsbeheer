@@ -24,6 +24,7 @@ REDENEN = {
 }
 BEWAARJAREN = 5
 LIDNUMMER = re.compile(r"[A-Za-z0-9-]{1,20}")
+NIET_OPSLAANBAAR = re.compile("[\x00\ud800-\udfff]")
 # Tekstvelden en hun maximumlengte; langer wordt ingekort.
 TEKST = {"naam": 100}
 DATUMS = ("lid_sinds", "opzegdatum")
@@ -142,8 +143,9 @@ def _tekst(record, veld):
     waarde = record.get(veld)
     if waarde is None:
         return None
-    # PostgreSQL weigert een NUL-teken in tekst: het record telt als ongeldig, geen 500 (#74).
-    if not isinstance(waarde, str) or "\x00" in waarde:
+    # PostgreSQL weigert een NUL-teken, UTF-8 een losse surrogaat: het record telt als ongeldig,
+    # geen 500 (#74, #478).
+    if not isinstance(waarde, str) or NIET_OPSLAANBAAR.search(waarde):
         raise Ongeldig(TEKST_FOUT)
     return waarde.strip()[: TEKST[veld]] or None
 
