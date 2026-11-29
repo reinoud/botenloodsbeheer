@@ -2,6 +2,22 @@
 
 Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.com/reinoud/botenloodsbeheer/releases). De nieuwste versie staat bovenaan.
 
+## 2.7.3 (2026-11-29)
+
+Onderhoudsversie (milestone "Losse surrogaat in lidnaam, v2.7.3"). Geen migratie en geen nieuwe functies.
+
+**Images** (linux/amd64), gescand met trivy vóór de push:
+- `ghcr.io/reinoud/botenloods-app:2.7.3`
+- `ghcr.io/reinoud/botenloods-integratie:2.7.3`
+
+Ook beschikbaar onder de tags `2.7` en `latest`. Bij de release staat per image een SBOM in CycloneDX-formaat: `botenloods-app-2.7.3.cdx.json` en `botenloods-integratie-2.7.3.cdx.json`.
+
+**Opgelost**
+- Een lid met een losse surrogaat (een ongeldig teken) in de naam telt bij de ledenimport als ongeldig, net als een NUL-teken. Eerst gaf de import dan een serverfout (#478).
+
+**Onderhoud**
+- Commentaar in de code is ingekort tot hooguit 100 tekens per regel (#466).
+
 ## 2.7.2 (2026-11-28)
 
 Onderhoudsversie (milestone "Restpunten tijd, E2E en proxyproeven, v2.7.2"). Geen migratie en geen nieuwe functies.

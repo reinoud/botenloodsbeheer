@@ -59,6 +59,8 @@ Versie 2.7.1 heeft geen migratie en wijzigt `.env` en `docker-compose.yml` niet.
 
 Versie 2.7.2 heeft geen migratie en wijzigt `.env` en `docker-compose.yml` niet. Het image van de integratie verandert (de wachttijd na een fout rond zomer- en wintertijd); het image van de app is opnieuw gebouwd zonder wijziging in `app/`. Terug naar 2.7.1 kan zonder downgrade van de database.
 
+Versie 2.7.3 heeft geen migratie en wijzigt `.env` en `docker-compose.yml` niet. Het image van de app verandert (de ledenimport weigert een losse surrogaat in de naam); het image van de integratie is opnieuw gebouwd met alleen ingekort commentaar. Terug naar 2.7.2 kan zonder downgrade van de database.
+
 Het vangnet (nieuw in 2.7.0, `vangnet/compose.yml` naast `.env`, zie installatie) is een aparte stack met één dienst, `vangnet`. Het is optioneel en wijzigt `docker-compose.yml` en `.env` niet. De stack van de botenloods herstart het niet: bij een update van de botenloods blijft het vangnet staan en vangt het de verzoeken op terwijl `web` en `api` opstarten. Het image staat op een digest. Een nieuwe digest in het voorbeeld haal je op met `docker compose --env-file .env -f vangnet/compose.yml pull` en `up -d`. Zie [installatie](installatie.md#vangnet).
 
 ## Tokens
