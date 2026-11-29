@@ -2,10 +2,10 @@
 
 **Project:** botenloodsbeheer
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.49
+**Versie overlay:** v0.6.50
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
-**Bijgewerkt:** 2026-11-28
+**Bijgewerkt:** 2026-11-29
 
 Sjabloon: `/Users/reinoud/Projects/AI/Prompt Pack/00c. Project Overlay Template - v1.14.0.md`.
 
@@ -272,6 +272,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Houd commentaar en docstrings binnen `line-length` uit `pyproject.toml` (100); ruff controleert dat niet (E501 staat uit). Tel vóór de review in tekens met python3, niet met `awk`: de awk van macOS telt bytes. Noem de uitkomst in de reviewbrief (#440, #452).
 - Draai je `compose run test` vanuit een worktree, gebruik dan een override met een eigen imagetag: `image: botenloods-dev` hertagt anders het image van de regie (#447).
 - Elk acceptatiecriterium krijgt een eigen regel in een log, ook als een andere stap het al afdekt (zoals `uv lock --check` naast `uv sync --locked`). Wijkt de regie af van de versie in een issue, werk dan de issuetekst bij (#447).
+- Noem bij een nalooponderzoek de bestaande tests die het onderwerp al dekken (bestand), zodat het agent geen gat zoekt dat al dicht is (#139).
 
 #### Review
 
@@ -390,6 +391,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Bewijst een test dat een dienst niets beantwoordt, vergelijk dan een reeks verzoeken per entrypoint met en zonder die dienst, en laat met een mutant zien dat de vergelijking een verschil ziet (#418).
 - Zeg in een reviewbrief hoe de reviewer een losse unittest draait als de gedeelde stack bezet is, of dat de regie die test zelf draait (#418).
 - Wijzigt het gedrag van de integratiecontainer, laat bouwer en reviewer dan ook `documentatie/beheer/integratiecontainer.md` en de docstring van `integratie/koppeling/__init__.py` nalopen (#440).
+- Herverdeelt een script commentaar, dan toetst de reviewer per diffblok dat de woordreeks gelijk blijft en dat er geen weesregel van één woord of één verwijzing ontstaat (#466).
 
 #### E2E
 
@@ -560,6 +562,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Wijzigt wat een client van Traefik terugkrijgt (404, 503, headers), zoek dan in `integratie/` en `tests/` naar de code die op dat antwoord reageert (zoals `TRAEFIK_404` in `integratie/koppeling/__init__.py`) en noem die in de opdracht (#418).
 - Noem bij een Traefik-update de GHSA-nummers; de proefsectie krijgt per advisory één regel "raakt ons wel of niet, omdat ..." (#447).
 - Noem bij een herkenning op een header welke component die header zet (app, middleware of proxy), met bestand (#440).
+- Noem bij een proefuitkomst altijd het entrypoint (web, websecure of intern), ook in `werk/traefik-proeven.md`: dezelfde URL geeft per entrypoint een andere status (#469).
 
 #### Documentatie, backlog en ADR's
 
@@ -656,6 +659,7 @@ Nog geen. Format: `/Users/reinoud/Projects/AI/Prompt Pack/00d. Generic Improveme
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.50 | 2026-11-29 | Drie regels: bestaande tests noemen bij een nalooponderzoek (Bouw), woordreeks gelijk na een herverdeling van commentaar (Review), entrypoint bij elke proefuitkomst (Security en proxy); uit de terugblikken van milestone 25 (#466, #469, #139) | Lessen |
 | v0.6.49 | 2026-11-28 | Regel over de hosttoestand (E2E) aangevuld: stroombron vastleggen, onder 50% accu wachten op netstroom; uit de terugblik van pipeline bij #472 | Lessen |
 | v0.6.48 | 2026-11-28 | Vier regels (Security en proxy): lange proefscripts in de achtergrond, de functie die een variabele van `klant.py` leest, rate limit met gedeelde teller, `--help` uit een lokaal image; uit de terugblikken van pipeline, sentinel en aegis bij #454 | Lessen |
 | v0.6.47 | 2026-11-28 | Twee E2E-regels aangevuld: tellingen in helpers en lussen, de pagina vóór de klik bepalen, `expect_navigation()` in plaats van `wait_for_load_state()`; uit de terugblikken van bedrock en sentinel bij #459 | Lessen |
