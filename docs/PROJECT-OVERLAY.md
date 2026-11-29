@@ -2,7 +2,7 @@
 
 **Project:** botenloodsbeheer
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.50
+**Versie overlay:** v0.6.51
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-11-29
@@ -290,7 +290,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Een mutant op een gemounte map draai je met `docker compose ... run -v <kopie>:/app/<map>:ro test pytest ...`, zonder de werkmap te wijzigen. Wis niets in de scratchpad; gebruik voor een nieuwe poging een nieuwe map.
 - Draai een mutant op een gedeelde set of functie tegen de hele unitsuite, of noem de test die de set bewaakt (zoals `test_log.py` voor `log.TECHNISCH`).
 - Noem in een reviewbrief voor aegis de securityrelevante paden apart van schermafbeeldingen en CSS, en noem per nieuw sjabloon of nieuwe macro op welke pagina's die wordt ingevoegd.
-- Vraagt een criterium "geen ERROR-regel in de log", zeg dan of een test met `caplog` verwacht wordt of dat een 200 met melding als statisch bewijs volstaat.
+- Vraagt een criterium "geen ERROR-regel in de log", zeg dan of een test met `caplog` verwacht wordt of dat een 200 met melding als statisch bewijs volstaat. In de testmodus komt een fout als exceptie bij de testclient terecht en niet in de log: een controle op "Traceback" in `caplog` bewijst dan niets, het bewijs is de statuscode (#478).
 - Laat bij een invoercontrole vóór een databasekolom de reviewer de door Python genormaliseerde vormen met een leesquery naar het kolomtype casten (`SELECT '<waarde>'::<type>`), via stdin.
 - Draaien twee reviewers tegelijk en start één een proef met containers, zeg dan of de ander daarin met `docker exec` mag lezen (met de projectnaam), of statisch blijft.
 - Stelt een brief de reviewer een vraag (zoals "komt een oud-lid erdoor?"), noem dan de test die het bewijst, of zeg dat er geen test is.
@@ -362,7 +362,8 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Noem een mutant alleen met een code die in de specificatiebestanden van de bouwer staat; staat hij er niet in, noem dan de vervangtekst.
 - Noem bij een mutant de nieuwe assert die hem moet vangen (bestand:regel), en zeg erbij als een bredere assert hem eerder vangt.
 - Moet de reviewer een mutant tegen de E2E-stack draaien, zeg dan of `web` daarvoor even met een kopie mag draaien. Anders volstaat bewijs uit de data van de seed, zoals een leesquery die laat zien dat de seed het geval bevat.
-- Vraag je een reviewer of gegevens "via een andere weg" binnenkomen, noem dan ook de bronadapter in `integratie/koppeling/` als te toetsen pad, met het filter dat bepaalt wat de bron als lid levert.
+- Vraag je een reviewer of gegevens "via een andere weg" binnenkomen, noem dan ook de bronadapter in `integratie/koppeling/` als te toetsen pad, met het filter dat bepaalt wat de bron als lid levert. Volg de waarde tot de ingang van de API: eindigt de weg bij een route die al getoetst wordt, dan is het gedrag van de parser van de bron bijzaak (#478).
+- Een reviewer leest de broncode van een bibliotheek in de draaiende api-container (`docker exec botenloods-api-1`), niet met een zoekactie over de hele schijf, en draait daar alleen losse Python-regels zonder database (#478).
 - Wijzigt een diff een regel uit een ADR, laat de reviewer dan in alle ADR's en documentatie zoeken naar verwijzingen naar die regel en naar de oude formulering, ook buiten de gestagede bestanden.
 - Rekent een migratie met `CURRENT_DATE`, noem dan de tijdzone van de database (`SHOW timezone`, Etc/UTC) en die van de installatie (`TZ`, Europe/Amsterdam).
 - Geef bij een nareview de regelnummers van de nieuwe hunks of een diff tussen de eerste en de tweede staging, zodat de reviewer alleen het nieuwe deel leest.
@@ -659,6 +660,7 @@ Nog geen. Format: `/Users/reinoud/Projects/AI/Prompt Pack/00d. Generic Improveme
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.51 | 2026-11-29 | Drie regels (Review): caplog in testmodus, een bronadapter volgen tot de API-ingang, bibliotheekcode lezen in de api-container; uit de terugblikken van sentinel en aegis bij #478 | Lessen |
 | v0.6.50 | 2026-11-29 | Drie regels: bestaande tests noemen bij een nalooponderzoek (Bouw), woordreeks gelijk na een herverdeling van commentaar (Review), entrypoint bij elke proefuitkomst (Security en proxy); uit de terugblikken van milestone 25 (#466, #469, #139) | Lessen |
 | v0.6.49 | 2026-11-28 | Regel over de hosttoestand (E2E) aangevuld: stroombron vastleggen, onder 50% accu wachten op netstroom; uit de terugblik van pipeline bij #472 | Lessen |
 | v0.6.48 | 2026-11-28 | Vier regels (Security en proxy): lange proefscripts in de achtergrond, de functie die een variabele van `klant.py` leest, rate limit met gedeelde teller, `--help` uit een lokaal image; uit de terugblikken van pipeline, sentinel en aegis bij #454 | Lessen |
