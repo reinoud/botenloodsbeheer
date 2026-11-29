@@ -118,6 +118,13 @@ def test_nul_teken_maakt_het_record_ongeldig(importeer):
     assert set(alle()) == {"2"}
 
 
+def test_losse_surrogaat_maakt_het_record_ongeldig(importeer, caplog):
+    """#478: een losse surrogaat is geen UTF-8; het record telt als ongeldig, geen 500."""
+    r = importeer([record("1", naam="Proef\ud800naam"), record("2")])
+    assert r.status_code == 200 and (r.json["ongeldig"], r.json["nieuw"]) == (1, 1)
+    assert set(alle()) == {"2"} and "Traceback" not in caplog.text
+
+
 def test_ontbrekend_lid_wordt_oud_lid_met_importdatum_en_komt_terug(importeer):
     """BLB-008 criterium 2."""
     importeer([record("1"), record("2")])
