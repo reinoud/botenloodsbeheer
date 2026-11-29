@@ -60,7 +60,8 @@ def laad():
     # De routers van Traefik gebruiken DOMEIN; de applicatie BASIS_URL (ADR-013).
     if _verplicht("DOMEIN") != urlsplit(basis_url).hostname:
         raise ConfigFout("DOMEIN moet gelijk zijn aan de host uit BASIS_URL")
-    # Alleen web draagt de routers met TLS; zonder certresolver toont Traefik zijn eigen certificaat.
+    # Alleen web draagt de routers met TLS; zonder certresolver toont Traefik zijn eigen
+    # certificaat.
     if dienst == "web" and omgeving == "productie" and not _lees("TRAEFIK_CERTRESOLVER"):
         raise ConfigFout("TRAEFIK_CERTRESOLVER ontbreekt in de omgeving (verplicht in productie)")
 
@@ -109,7 +110,8 @@ def laad():
         "SESSION_COOKIE_HTTPONLY": True,
         "SESSION_COOKIE_SAMESITE": "Lax",
         "PERMANENT_SESSION_LIFETIME": timedelta(hours=12),
-        # Set-Cookie alleen bij een gewijzigde sessie: een laat antwoord zet anders een oudere sessie terug (#419).
-        # De sessieduur loopt al vast vanaf ingelogd_op, dus een schuivende cookie levert niets op.
+        # Set-Cookie alleen bij een gewijzigde sessie: een laat antwoord zet anders een oudere
+        # sessie terug (#419). De sessieduur loopt al vast vanaf ingelogd_op, dus een schuivende
+        # cookie levert niets op.
         "SESSION_REFRESH_EACH_REQUEST": False,
     }

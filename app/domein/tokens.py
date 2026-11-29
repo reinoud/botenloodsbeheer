@@ -151,7 +151,8 @@ def rechten_wijzigen(token_id, rechten, actor):
     oud = list(token.rechten)
     try:
         if actor != CLI:  # niet op soort: SYSTEEM deelt die met de CLI (#118)
-            # Alleen de CLI geeft of neemt het CLI-recht; voor elke andere actor blijft het zo (#55).
+            # Alleen de CLI geeft of neemt het CLI-recht; voor elke andere actor blijft het zo
+            # (#55).
             if CLI_RECHT in rechten and CLI_RECHT not in oud:
                 raise Regelfout(f"Het recht {CLI_RECHT} geef je alleen met de CLI "
                                 "(flask token robot).")
@@ -215,7 +216,8 @@ def controleer(authorization, ip, recht, endpoint):
     if token.beheerder_id is not None:
         eigenaar = db.session.execute(
             select(Beheerder.actief, Beheerder.rol).where(Beheerder.id == token.beheerder_id)).one_or_none()
-        # Een kijker heeft geen tokens (ADR-015); dit vangt ook een token dat tijdens de rolwijziging ontstond.
+        # Een kijker heeft geen tokens (ADR-015); dit vangt ook een token dat tijdens de
+        # rolwijziging ontstond.
         if eigenaar is None or not eigenaar.actief or eigenaar.rol != "beheerder":
             _weiger("eigenaar_inactief", token, endpoint, ip)
     try:

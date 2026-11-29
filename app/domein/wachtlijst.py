@@ -89,7 +89,8 @@ def erop_zetten(boot_id, aangemeld_op, actor):
         db.session.rollback()
         raise
     # shortcut: een import die het lid tegelijk oud-lid maakt, ziet deze regel niet; lijsten()
-    # verbergt de boot en de volgende import haalt hem eraf. Een slot op het lid als dat vaker speelt.
+    # verbergt de boot en de volgende import haalt hem eraf. Een slot op het lid als dat vaker
+    # speelt.
     db.session.add(Wachtlijst(boot=b, aangemeld_op=dag))
     log.schrijf(actor, "wachtlijst.toegevoegd", _verwijzingen(b),
                 {"boot": b.naam, "bootsoort": b.bootsoort.naam, "aangemeld_op": dag.isoformat()})
