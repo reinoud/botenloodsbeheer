@@ -90,6 +90,9 @@ ronde() {  # ronde <uit|aan>: de opties voor gecodeerde tekens op websecure staa
     # Traefik schrijft de hexcijfers van %2f hoofdletter, maar laat het teken gecodeerd.
     controle "[$opties] GET $p: $gecodeerd" pad GET "$p" $gecodeerd "${p//%2f/%2F}"
   done
+  # /api/v1/%2Fik heeft op websecure geen router: 404 van Traefik, ook met de opties aan, waar
+  # /api%2Fv1/ik 400 geeft. Het pad bereikt de upstream in geen van beide standen (#469).
+  controle "[$opties] GET /api/v1/%2Fik: 404" pad GET /api/v1/%2Fik 404
   # Zonder de opties valt dit pad onder web en niet onder inloggen: geen rem. Dan is de
   # applicatielaag (400 bij % in RAW_URI) de enige bescherming; echo.py heeft die laag niet.
   if [[ $opties == uit ]]; then
