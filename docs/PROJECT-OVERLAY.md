@@ -2,7 +2,7 @@
 
 **Project:** botenloodsbeheer
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.51
+**Versie overlay:** v0.6.52
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-11-29
@@ -439,6 +439,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Houdt de hook die `rm` tegen, dan probeert het agent niet opnieuw en meldt het pad; de regie ruimt het bestand op of laat het met de worktree verdwijnen. Een agent in een worktree zet commando's met lussen of `$(...)` als script in zijn scratchpad; de worktree-guard weigert ze anders (#378).
 - De e2e-container krijgt dezelfde `TZ` als de app (`compose.dev.yml`), zodat `date.today()` in een E2E-test dezelfde dag geeft als de app (#449).
 - Start de unitsuite voor een release (circa 18 minuten) als eerste in de achtergrond; de trivy-builds mogen ernaast, de E2E pas daarna (#445).
+- Stopt `draai.sh` bij een release-E2E door een fout in het script vóór de eerste test (zoals bash 3.2 op regel 130, #486), dan meldt het agent dat en mag het één keer opnieuw draaien met een in het geheugen aangepaste kopie (`bash -c "$(sed ...)" tests/e2e/draai.sh`), zonder de repo te wijzigen. Het noemt de aanpassing in zijn resultaat; dat telt niet als herhaling van een mislukte test (#484).
 - Voor een release volstaat één E2E-run op een verse stack vanaf de releasecommit, zonder herhaling van een mislukte test. Besluit van de stakeholder, 2026-11-21 (#356); vervangt de twee runs uit #344 en #347.
 - Komt een native image voor de release-E2E volledig uit de cache, noem dan de aanmaakdatum en bevestig met `git log <vorige tag>..<releasecommit> -- <map>` dat de map niet is gewijzigd; anders bouw je met `--no-cache` (#398).
 - Het bewijs dat de dev-integratie na de release-E2E zonder 401 werkt, is de leesquery op `token.laatst_gebruikt_op` na het opruimen plus nul regels met `mislukt` of `401` in het integratielog sinds de laatste start. Een nieuwe regel `Import geslaagd` verschijnt alleen bij een importverzoek of de dagelijkse import (#421).
@@ -660,6 +661,7 @@ Nog geen. Format: `/Users/reinoud/Projects/AI/Prompt Pack/00d. Generic Improveme
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.52 | 2026-11-30 | Eén regel (E2E): scriptfout in `draai.sh` vóór de eerste test bij een release-E2E; uit de terugblik van pipeline bij #484 | Lessen |
 | v0.6.51 | 2026-11-29 | Drie regels (Review): caplog in testmodus, een bronadapter volgen tot de API-ingang, bibliotheekcode lezen in de api-container; uit de terugblikken van sentinel en aegis bij #478 | Lessen |
 | v0.6.50 | 2026-11-29 | Drie regels: bestaande tests noemen bij een nalooponderzoek (Bouw), woordreeks gelijk na een herverdeling van commentaar (Review), entrypoint bij elke proefuitkomst (Security en proxy); uit de terugblikken van milestone 25 (#466, #469, #139) | Lessen |
 | v0.6.49 | 2026-11-28 | Regel over de hosttoestand (E2E) aangevuld: stroombron vastleggen, onder 50% accu wachten op netstroom; uit de terugblik van pipeline bij #472 | Lessen |
