@@ -30,11 +30,11 @@ def lijst(client):
     (record("1", naam=" "), "naam ontbreekt"),
     (record("1", lid_sinds="12-03-2019"), "datum niet als JJJJ-MM-DD"),
     (record("1", opzegdatum=20190312), "datum niet als JJJJ-MM-DD"),
-    (record("1", naam="Proef\x00naam"), "ongeldige tekst"),
+    (record("1", naam="Proef\ud800naam"), "ongeldige tekst"),
     (record("1", naam=7), "ongeldige tekst"),
     (record("1", naam="", lid_sinds="12-03-2019"), "datum niet als JJJJ-MM-DD"),  # volgorde: tekst, datum, naam
     (record("1", naam=7, lid_sinds="12-03-2019"), "ongeldige tekst"),
-], ids=["naam", "datum-tekst", "datum-getal", "nul-teken", "naam-geen-tekst", "naam-en-datum", "tekst-en-datum"])
+], ids=["naam", "datum-tekst", "datum-getal", "losse-surrogaat", "naam-geen-tekst", "naam-en-datum", "tekst-en-datum"])
 def test_elke_reden_staat_bij_het_lidnummer(ingelogd, ongeldig, reden):
     imp([record("2"), ongeldig])
     assert lijst(ingelogd) == {"lijst": [["1", reden]], "niet_getoond": 0, "zonder_lidnummer": 0}

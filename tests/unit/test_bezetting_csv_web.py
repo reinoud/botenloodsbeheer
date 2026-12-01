@@ -8,9 +8,9 @@ import time
 import pytest
 from sqlalchemy import select
 
-from app.domein import Actor, bezetting_csv, csvbestand
-from app.models import Beheerder, Bezettingsimport, Boot, Bootsoort, Naamkoppeling, db
-from tests.unit.hulp import lid
+from app.domein import CLI, Actor, bezetting_csv, csvbestand, leden
+from app.models import Beheerder, Bezettingsimport, Boot, Bootsoort, Lid, Naamkoppeling, db
+from tests.unit.hulp import als_api, lid
 from tests.unit.test_bezetting_csv import bestand, leg, plaats
 from tests.unit.test_web_beheer import ingelogd  # noqa: F401  fixture
 
@@ -29,6 +29,15 @@ def pagina(client):
 
 
 # Export
+
+
+def test_export_slaagt_na_import_met_tab_in_naam(ingelogd):  # noqa: F811
+    """#490: een tab in de ledennaam uit e-boekhouden blokkeert de export niet meer."""
+    als_api(leden.importeer, [{"lidnummer": "1001", "naam": "Anna\tde Vries", "lid_sinds": "2020-01-01",
+                               "opzegdatum": None}], CLI)
+    leg("A/1/1", "Reiger", db.session.scalar(select(Lid.id).where(Lid.lidnummer == "1001")))
+    r = ingelogd.get("/bezetting.csv")
+    assert r.status_code == 200 and b"A/1/1;Reiger;Kajak;Anna de Vries;1001" in r.data
 
 
 def test_web_export_en_sjabloon(ingelogd):  # noqa: F811

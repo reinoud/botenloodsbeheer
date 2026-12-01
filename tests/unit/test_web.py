@@ -146,6 +146,30 @@ def test_ongeldige_traefik_instelling_stopt_het_starten(monkeypatch, omgeving, m
         create_app({"TESTING": True})
 
 
+@pytest.mark.parametrize("naam, waarde, melding", [
+    ("APP_OMGEVING", "production", "APP_OMGEVING"), ("APP_OMGEVING", "Productie", "APP_OMGEVING"),
+    ("APP_OMGEVING", "", "APP_OMGEVING"), ("PROXY_HOPS", "twee", "PROXY_HOPS"),
+    ("PROXY_HOPS", "", "PROXY_HOPS"), ("PROXY_HOPS", "-1", "PROXY_HOPS"),
+], ids=["production", "hoofdletter", "leeg", "proxy-tekst", "proxy-leeg", "proxy-negatief"])
+def test_ongeldige_omgeving_of_proxy_hops_stopt_het_starten(monkeypatch, naam, waarde, melding):
+    """#491: tikfout in APP_OMGEVING zette productiecontroles uit; PROXY_HOPS gaf een traceback."""
+    monkeypatch.setenv(naam, waarde)
+    with pytest.raises(config.ConfigFout, match=melding):
+        create_app({"TESTING": True})
+
+
+@pytest.mark.parametrize("omgeving", ["productie", "ontwikkeling", "test"])
+def test_geldige_omgeving_en_proxy_hops(monkeypatch, omgeving):
+    monkeypatch.setenv("APP_OMGEVING", omgeving)
+    monkeypatch.setenv("PROXY_HOPS", "2")
+    if omgeving == "productie":
+        monkeypatch.setenv("BASIS_URL", "https://loods.example.org")
+        monkeypatch.setenv("DOMEIN", "loods.example.org")
+        monkeypatch.setenv("TRAEFIK_CERTRESOLVER", "letsencrypt")
+    app = create_app({"TESTING": True})
+    assert (app.config["APP_OMGEVING"], app.config["PROXY_HOPS"]) == (omgeving, 2)
+
+
 def test_geldige_traefik_instellingen(monkeypatch):
     for naam, waarde in (PRODUCTIE | {"TRAEFIK_CERTRESOLVER": "letsencrypt"}).items():
         monkeypatch.setenv(naam, waarde)

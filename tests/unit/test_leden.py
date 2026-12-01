@@ -111,11 +111,16 @@ def test_ongeldige_records_overgeslagen_rest_verwerkt(importeer):
     assert "Zonder nummer" not in json.dumps([r.aantallen for r in runs()])
 
 
-def test_nul_teken_maakt_het_record_ongeldig(importeer):
-    """#74: PostgreSQL weigert NUL in tekst; het record telt als ongeldig, de rest gaat door."""
-    r = importeer([record("1", naam="Proef\x00naam"), record("2")])
-    assert r.status_code == 200 and (r.json["ongeldig"], r.json["nieuw"]) == (1, 1)
-    assert set(alle()) == {"2"}
+@pytest.mark.parametrize("naam, opgeslagen", [
+    ("Proef\tnaam", "Proef naam"), ("Proef\x00naam", "Proef naam"), ("Proef\x85naam", "Proef naam"),
+    ("\tProef\n", "Proef"), ("\x00Proef\x01", "Proef"), ("Proef\u2028naam", "Proef\u2028naam"),
+], ids=["tab", "nul", "c1", "aan-de-rand", "vervangen-voor-strip", "regelscheiding-is-geen-Cc"])
+def test_stuurteken_wordt_een_spatie(importeer, naam, opgeslagen):
+    """#74, #490: PostgreSQL weigert NUL in tekst en de bezettingsexport een stuurteken; het record
+    blijft geldig en elk teken uit categorie Cc wordt een spatie, vóór de strip."""
+    r = importeer([record("1", naam=naam)])
+    assert r.status_code == 200 and (r.json["ongeldig"], r.json["nieuw"]) == (0, 1)
+    assert alle()["1"].naam == opgeslagen
 
 
 def test_losse_surrogaat_maakt_het_record_ongeldig(importeer, caplog):

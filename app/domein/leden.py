@@ -24,7 +24,8 @@ REDENEN = {
 }
 BEWAARJAREN = 5
 LIDNUMMER = re.compile(r"[A-Za-z0-9-]{1,20}")
-NIET_OPSLAANBAAR = re.compile("[\x00\ud800-\udfff]")
+NIET_OPSLAANBAAR = re.compile("[\ud800-\udfff]")  # losse surrogaat: geen UTF-8
+STUURTEKEN = re.compile("[\x00-\x1f\x7f-\x9f]")  # Unicode-categorie Cc
 # Tekstvelden en hun maximumlengte; langer wordt ingekort.
 TEKST = {"naam": 100}
 DATUMS = ("lid_sinds", "opzegdatum")
@@ -143,11 +144,12 @@ def _tekst(record, veld):
     waarde = record.get(veld)
     if waarde is None:
         return None
-    # PostgreSQL weigert een NUL-teken, UTF-8 een losse surrogaat: het record telt als ongeldig,
-    # geen 500 (#74, #478).
+    # UTF-8 weigert een losse surrogaat: het record telt als ongeldig, geen 500 (#478). Een
+    # stuurteken (ook NUL, dat PostgreSQL weigert) wordt een spatie, want het record weigeren
+    # blokkeert de bezettingsexport (#74, #490).
     if not isinstance(waarde, str) or NIET_OPSLAANBAAR.search(waarde):
         raise Ongeldig(TEKST_FOUT)
-    return waarde.strip()[: TEKST[veld]] or None
+    return STUURTEKEN.sub(" ", waarde).strip()[: TEKST[veld]] or None
 
 
 def _datum(record, veld):

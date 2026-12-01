@@ -29,6 +29,7 @@ def _verplicht(naam):
 
 
 DIENSTEN = ("web", "worker", "api")
+OMGEVINGEN = ("productie", "ontwikkeling", "test")
 UPLOAD_MAX = 10 * 1024 * 1024  # foto en logo; Traefik heeft 25 MB als buitengrens (ADR-008, ADR-013)
 IMPORT_MAX = 2 * 1024 * 1024  # PUT /api/v1/leden; Traefik heeft 3 MB als buitengrens
 
@@ -50,6 +51,8 @@ def _tijdstip(naam, standaard):
 
 def laad():
     omgeving = _lees("APP_OMGEVING", "productie")
+    if omgeving not in OMGEVINGEN:
+        raise ConfigFout(f"APP_OMGEVING moet een van {', '.join(OMGEVINGEN)} zijn")
     # De worker en de api krijgen geen sessie- en TOTP-sleutel mee (#7): ze gebruiken ze niet.
     dienst = _lees("DIENST", "web")
     if dienst not in DIENSTEN:
@@ -64,6 +67,13 @@ def laad():
     # certificaat.
     if dienst == "web" and omgeving == "productie" and not _lees("TRAEFIK_CERTRESOLVER"):
         raise ConfigFout("TRAEFIK_CERTRESOLVER ontbreekt in de omgeving (verplicht in productie)")
+
+    try:
+        proxy_hops = int(_lees("PROXY_HOPS", "1"))
+    except ValueError:
+        proxy_hops = -1
+    if proxy_hops < 0:  # negatief laat ProxyFix een adres kiezen dat de client meestuurt
+        raise ConfigFout("PROXY_HOPS moet een geheel getal van 0 of hoger zijn")
 
     koppelnet = _lees("KOPPELNET", "10.203.0.0/24")
     try:
@@ -96,7 +106,7 @@ def laad():
         "BASIS_URL": basis_url,
         "TOTP_SLEUTEL": totp_sleutel,
         "WEBAUTHN_RP_ID": _lees("WEBAUTHN_RP_ID") or urlsplit(basis_url).hostname,
-        "PROXY_HOPS": int(_lees("PROXY_HOPS", "1")),
+        "PROXY_HOPS": proxy_hops,
         "TZ": _lees("TZ", "Europe/Amsterdam"),
         # De dagelijkse opschoning in de worker, in de tijdzone TZ (ADR-007).
         "OPSCHOON_TIJDSTIP": _tijdstip("OPSCHOON_TIJDSTIP", "04:00"),

@@ -90,7 +90,7 @@ Wachtwoorden en sleutels bevatten alleen letters en cijfers, want ze komen in ee
 
 | Variabele | Wat |
 |-----------|-----|
-| `APP_OMGEVING` | `productie`; alleen lokaal `ontwikkeling` |
+| `APP_OMGEVING` | `productie`; alleen lokaal `ontwikkeling` (of `test`); een andere waarde laat de applicatie niet starten |
 | `BASIS_URL` | `https://` en de domeinnaam; QR-codes hangen eraan |
 | `DOMEIN` | de host uit `BASIS_URL`, voor de routers |
 | `INSTALLATIE` | naam voor netwerken en routers, uniek op de host |
@@ -103,7 +103,7 @@ Wachtwoorden en sleutels bevatten alleen letters en cijfers, want ze komen in ee
 | `API_INGESCHAKELD` | `true` of `false`; uit weigert elke aanroep; `web` toont de stand op de statuspagina |
 | `KOPPELNET` | subnet van `koppeling`, ook de standaardwhitelist van een robottoken |
 | `LEDENBRON`, `LEDENBRON_STUB_BESTAND`, `SYNC_TIJDSTIP`, `API_URL`, `EBOEKHOUDEN_USERNAME`, `EBOEKHOUDEN_CODE1`, `EBOEKHOUDEN_CODE2`, `BOOTAANTALLEN_SCHRIJVEN` | integratiecontainer, zie [integratiecontainer](integratiecontainer.md) |
-| `PROXY_HOPS` | aantal vertrouwde proxy's, achter Traefik 1 |
+| `PROXY_HOPS` | aantal vertrouwde proxy's (geheel getal van 0 of hoger), achter Traefik 1 |
 | `OPSCHOON_TIJDSTIP` | dagelijkse opschoning na 5 jaar in `worker`, standaard `04:00`, in de tijdzone `TZ` |
 | `TZ`, `LOG_NIVEAU` | tijdzone en logniveau |
 
