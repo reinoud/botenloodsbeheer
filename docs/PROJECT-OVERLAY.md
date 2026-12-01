@@ -2,7 +2,7 @@
 
 **Project:** botenloodsbeheer
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.54
+**Versie overlay:** v0.6.55
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-01
@@ -275,6 +275,8 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Elk acceptatiecriterium krijgt een eigen regel in een log, ook als een andere stap het al afdekt (zoals `uv lock --check` naast `uv sync --locked`). Wijkt de regie af van de versie in een issue, werk dan de issuetekst bij (#447).
 - Noem bij een nalooponderzoek de bestaande tests die het onderwerp al dekken (bestand), zodat het agent geen gat zoekt dat al dicht is (#139).
 - `FOR KEY SHARE` in SQLAlchemy is `with_for_update={"read": True, "key_share": True}`; alleen `key_share` geeft `FOR NO KEY UPDATE` (#44).
+- Vervangt een wijziging een weigering door schoonmaken (zoals stuurtekens die een spatie worden), noem dan welke tekens of waarden buiten het issue meegaan en of daar een test voor komt (#490).
+- Noem bij een getalsinstelling het geldige bereik (zoals "0 of hoger"), niet alleen het type (#491).
 
 #### Review
 
@@ -666,6 +668,7 @@ Nog geen. Format: `/Users/reinoud/Projects/AI/Prompt Pack/00d. Generic Improveme
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.55 | 2026-12-01 | Twee regels (Bouw): tekens die meegaan als een weigering schoonmaken wordt, en het bereik van een getalsinstelling; uit de terugblikken van bedrock en aegis bij #490 en #491 | Lessen |
 | v0.6.54 | 2026-12-01 | Vier regels: eigen compose-stack en terugblik uit een worktree (Algemeen), `FOR KEY SHARE` in SQLAlchemy (Bouw), eigen migratiedatabase voor een reviewer (Review), rollen en rechtendocumenten bij een nieuw slot of recht (Migratie en database); uit de terugblikken van bedrock, sentinel, aegis en de audit bij #44 | Lessen |
 | v0.6.53 | 2026-12-01 | Eén regel (Review): oude shellregel vergelijken met de verwachting, alleen bash 3.2 op de host; uit de terugblik van sentinel bij #486 | Lessen |
 | v0.6.52 | 2026-11-30 | Eén regel (E2E): scriptfout in `draai.sh` vóór de eerste test bij een release-E2E; uit de terugblik van pipeline bij #484 | Lessen |
