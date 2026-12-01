@@ -61,6 +61,8 @@ Versie 2.7.2 heeft geen migratie en wijzigt `.env` en `docker-compose.yml` niet.
 
 Versie 2.7.3 heeft geen migratie en wijzigt `.env` en `docker-compose.yml` niet. Het image van de app verandert (de ledenimport weigert een losse surrogaat in de naam); het image van de integratie is opnieuw gebouwd met alleen ingekort commentaar. Terug naar 2.7.2 kan zonder downgrade van de database.
 
+Versie 2.7.4 bevat migratie 0024. Die geeft `botenloods_web` en `botenloods_taken` het recht `UPDATE` op alleen de kolom `id` van `lid`, nodig voor een rij-slot op het lid (#44, #495); de applicatie schrijft die kolom nooit. `docker-compose.yml` wijzigt niet. Controleer vóór de update `.env`: `APP_OMGEVING` moet `productie`, `ontwikkeling` of `test` zijn en `PROXY_HOPS` een geheel getal van 0 of hoger, anders start de applicatie niet (#491). Het image van de app verandert; het image van de integratie is opnieuw gebouwd zonder wijziging in `integratie/`. De downgrade van 0024 trekt alleen dat kolomrecht in.
+
 Het vangnet (nieuw in 2.7.0, `vangnet/compose.yml` naast `.env`, zie installatie) is een aparte stack met één dienst, `vangnet`. Het is optioneel en wijzigt `docker-compose.yml` en `.env` niet. De stack van de botenloods herstart het niet: bij een update van de botenloods blijft het vangnet staan en vangt het de verzoeken op terwijl `web` en `api` opstarten. Het image staat op een digest. Een nieuwe digest in het voorbeeld haal je op met `docker compose --env-file .env -f vangnet/compose.yml pull` en `up -d`. Zie [installatie](installatie.md#vangnet).
 
 ## Tokens

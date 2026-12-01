@@ -2,6 +2,30 @@
 
 Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.com/reinoud/botenloodsbeheer/releases). De nieuwste versie staat bovenaan.
 
+## 2.7.4 (2026-12-01)
+
+Onderhoudsversie (milestones "Slot op het lid bij de wachtlijst" en "Auditbevindingen 2026-12-01, v2.7.4"). Met migratie 0024 en zonder nieuwe functies.
+
+**Images** (linux/amd64), gescand met trivy vóór de push:
+- `ghcr.io/reinoud/botenloods-app:2.7.4`
+- `ghcr.io/reinoud/botenloods-integratie:2.7.4`
+
+Ook beschikbaar onder de tags `2.7` en `latest`. Bij de release staat per image een SBOM in CycloneDX-formaat: `botenloods-app-2.7.4.cdx.json` en `botenloods-integratie-2.7.4.cdx.json`.
+
+**Let op bij het bijwerken**
+- De applicatie start niet meer als `APP_OMGEVING` een andere waarde heeft dan `productie`, `ontwikkeling` of `test`, of als `PROXY_HOPS` geen geheel getal van 0 of hoger is. Eerst startte een tikfout zonder melding als ontwikkelomgeving (#491).
+
+**Opgelost**
+- Een lid dat tegelijk oud-lid wordt, komt niet meer op de wachtlijst of via de bezettingsimport aan een plaats (#44, #495).
+- Een stuurteken, zoals een tab, in een ledennaam wordt bij de ledenimport een spatie. Eerst blokkeerde zo'n naam de bezettingsexport (#490).
+- Een formulier dat langer dan een uur openstond, geeft bij opslaan geen foutpagina meer. Is de sessie verlopen, dan meldt de app dat het formulier verlopen was (#489).
+- Inloggen lukt ook als de telefoon de gebruikersnaam met een hoofdletter begint (#494).
+- In een CSV-bestand met een andere kolomvolgorde verdwijnt een regel niet meer omdat de eerste kolom met `#` begint. Alleen een `#` in de kolom `rek` of `plaats` maakt een regel commentaar (#492).
+
+**Onderhoud**
+- Dubbele hulpfuncties zijn samengevoegd; de bezettingsexport zet nu ook `X-Content-Type-Options: nosniff` (#493).
+- `tests/e2e/draai.sh` werkt onder bash 3.2 (#486).
+
 ## 2.7.3 (2026-11-29)
 
 Onderhoudsversie (milestone "Losse surrogaat in lidnaam, v2.7.3"). Geen migratie en geen nieuwe functies.
