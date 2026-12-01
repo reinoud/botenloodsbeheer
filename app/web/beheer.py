@@ -95,20 +95,25 @@ def indeling_overzicht():
     return _indeling_scherm()
 
 
-@bp.get("/rekindeling.csv")
-@inloggen_vereist
-def rekindeling_export():
+def _csv_antwoord(naam, export):
+    """Het CSV-bestand als download; `?leeg=1` geeft het sjabloon."""
     leeg = request.args.get("leeg") == "1"
     try:
-        inhoud = rekindeling_csv.export(leeg)
+        inhoud = export(leeg)
     except Regelfout as fout:
         flash(str(fout), "fout")
         return redirect(url_for("web.import_export_scherm"))
     return inhoud, {
         "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": f'attachment; filename="rekindeling{"-leeg" if leeg else ""}.csv"',
+        "Content-Disposition": f'attachment; filename="{naam}{"-leeg" if leeg else ""}.csv"',
         "X-Content-Type-Options": "nosniff",
     }
+
+
+@bp.get("/rekindeling.csv")
+@inloggen_vereist
+def rekindeling_export():
+    return _csv_antwoord("rekindeling", rekindeling_csv.export)
 
 
 def _csv_data():
@@ -150,16 +155,7 @@ def rekindeling_importeren():
 @bp.get("/bezetting.csv")
 @inloggen_vereist
 def bezetting_export():
-    leeg = request.args.get("leeg") == "1"
-    try:
-        inhoud = bezetting_csv.export(leeg)
-    except Regelfout as fout:
-        flash(str(fout), "fout")
-        return redirect(url_for("web.import_export_scherm"))
-    return inhoud, {
-        "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": f'attachment; filename="bezetting{"-leeg" if leeg else ""}.csv"',
-    }
+    return _csv_antwoord("bezetting", bezetting_csv.export)
 
 
 @bp.post("/bezetting/import")

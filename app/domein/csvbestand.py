@@ -19,6 +19,23 @@ _FORMULE = re.compile(r"'*[=+\-@\t\r]")
 _GENEUTRALISEERD = re.compile(r"'+[=+\-@\t\r]")
 
 
+GETAL = re.compile(r"\d{1,2}", re.ASCII)
+
+
+def kort(tekst):
+    """Een waarde uit het bestand, afgekapt voor in een melding."""
+    return tekst if len(tekst) <= 30 else tekst[:30] + "…"
+
+
+def controleer_reknamen(rekken):
+    """Weigert een export als een rek een naam met # vooraan heeft: die regel leest de import
+    als commentaar."""
+    for r in rekken:
+        if r.naam.startswith("#"):
+            raise Regelfout(f"De naam van rek {r.naam} begint met #. Hernoem het rek eerst, want "
+                            "een regel met # vooraan is commentaar.")
+
+
 class CsvFout(Regelfout):
     """Een geweigerd bestand. `regels` zijn de meldingen, per foute regel met het regelnummer."""
 

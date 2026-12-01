@@ -4,7 +4,6 @@ met de eigen inlogmethodes (ADR-001, BLB-038)."""
 import time
 
 import segno
-from cryptography.fernet import Fernet
 from flask import (
     current_app,
     flash,
@@ -117,17 +116,13 @@ def uitloggen():
 # Uitnodiging: een inlogmethode instellen
 
 
-def _fernet():
-    return Fernet(current_app.config["TOTP_SLEUTEL"])
-
-
 def _nieuw_geheim(gebruikersnaam):
     """(geheim, QR als data-URI). Het nieuwe geheim staat versleuteld in de sessie tot de
     beheerder het activeert."""
     if "totp_nieuw" not in session:
         geheim = beheerders.nieuw_totp_geheim()
-        session["totp_nieuw"] = _fernet().encrypt(geheim.encode()).decode()
-    geheim = _fernet().decrypt(session["totp_nieuw"].encode()).decode()
+        session["totp_nieuw"] = beheerders._fernet().encrypt(geheim.encode()).decode()
+    geheim = beheerders._fernet().decrypt(session["totp_nieuw"].encode()).decode()
     return geheim, segno.make(beheerders.totp_uri(geheim, gebruikersnaam)).svg_data_uri(scale=5)
 
 
@@ -148,7 +143,7 @@ def uitnodiging_wachtwoord(code):
     if request.form.get("wachtwoord") != request.form.get("herhaling"):
         flash("De twee wachtwoorden zijn niet gelijk.", "fout")
         return redirect(url_for("web.uitnodiging", code=code))
-    geheim = _fernet().decrypt(session["totp_nieuw"].encode()).decode()
+    geheim = beheerders._fernet().decrypt(session["totp_nieuw"].encode()).decode()
     try:
         b = beheerders.wachtwoord_instellen(
             code, request.form.get("wachtwoord", ""), geheim, request.form.get("code", "")
@@ -228,7 +223,7 @@ def profiel_wachtwoord():
     if request.form.get("wachtwoord") != request.form.get("herhaling"):
         flash("De twee wachtwoorden zijn niet gelijk.", "fout")
         return redirect(url_for("web.profiel"))
-    geheim = _fernet().decrypt(session["totp_nieuw"].encode()).decode()
+    geheim = beheerders._fernet().decrypt(session["totp_nieuw"].encode()).decode()
     try:
         beheerders.wachtwoord_toevoegen(request.form.get("wachtwoord", ""), geheim,
                                         request.form.get("code", ""), Actor.van(g.beheerder))

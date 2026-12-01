@@ -4,7 +4,6 @@ in de database (hooguit één voor de installatie); de beheerder koppelt namen a
 bevestigt, en dan voert één transactie alles uit of niets. Het bestand is externe invoer: geen
 naam of veld eruit komt in het technische log of in een melding die in de cookie belandt."""
 
-import re
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
@@ -22,7 +21,6 @@ VERLOOP = timedelta(hours=2)
 BOOT_MAX = 100  # lengte van Boot.naam
 EIGENAAR_MAX = 100  # lengte van Lid.naam en Naamkoppeling.naam
 CLUBBOOT = "clubboot"  # in de kolom eigenaar; leeg is een onbekende eigenaar (#204)
-_GETAL = re.compile(r"\d{1,2}", re.ASCII)
 
 OVERGESLAGEN, TE_KOPPELEN, FOUT = "overgeslagen", "te koppelen", "fout"
 SOORT = "soort-"  # voorvoegsel in imp.keuzes voor de gekozen bootsoort van een regel (#202)
@@ -51,10 +49,6 @@ UITLEG = (
 )
 
 
-def _kort(tekst):
-    return tekst if len(tekst) <= 30 else tekst[:30] + "…"
-
-
 def export(leeg=False):
     """De bezetting als CSV; leeg=True geeft het sjabloon met uitleg en voorbeeldregels."""
     if leeg:
@@ -67,10 +61,9 @@ def export(leeg=False):
         rijen.append(KOLOMMEN)
         return csvbestand.schrijf(rijen)
     rijen = [KOLOMMEN]
-    for r in indeling.rekken():
-        if r.naam.startswith("#"):
-            raise Regelfout(f"De naam van rek {r.naam} begint met #. Hernoem het rek eerst, want "
-                            "een regel met # vooraan is commentaar.")
+    rekken = indeling.rekken()
+    csvbestand.controleer_reknamen(rekken)
+    for r in rekken:
         for p in r.plaatsen:
             b = p.boot
             if b is not None:
@@ -211,7 +204,7 @@ class Uitkomst:
 
 def _plaats_zoeken(code, rekken, plaatsen):
     delen = code.rsplit("/", 2)
-    if len(delen) != 3 or not _GETAL.fullmatch(delen[1]) or not _GETAL.fullmatch(delen[2]):
+    if len(delen) != 3 or not all(csvbestand.GETAL.fullmatch(d) for d in delen[1:]):
         return None
     rek = rekken.get(delen[0].lower())
     return plaatsen.get((rek.id, int(delen[1]), int(delen[2]))) if rek else None
@@ -259,9 +252,7 @@ def beoordeel(imp, vers=False):
         u = Uitkomst(r["regel"], {k: r[k] for k in KOLOMMEN}, keuze=imp.keuzes.get(nr, ""),
                      soortkeuze=imp.keuzes.get(SOORT + nr, ""))
         uitkomsten.append(u)
-        # shortcut: "overslaan" als eigenaar- of soortwaarde is de oude opslag van een import die
-        # bij de upgrade liep (hooguit 2 uur); weghalen na de uitrol van #295.
-        if imp.keuzes.get(OVERSLAAN + nr) or "overslaan" in (u.keuze, u.soortkeuze):
+        if imp.keuzes.get(OVERSLAAN + nr):
             u.uitkomst = OVERGESLAGEN
         else:
             _beoordeel_regel(u, w)
@@ -309,7 +300,7 @@ def _beoordeel_regel(u, w):
         return _fout(u, "Een clubboot heeft geen lidnummer. Maak het lidnummer leeg.")
     u.plaats = _plaats_zoeken(t["plaats"], w.rekken, w.plaatsen)
     if u.plaats is None:
-        return _fout(u, f"Plaats {_kort(t['plaats'])} bestaat niet.")
+        return _fout(u, f"Plaats {csvbestand.kort(t['plaats'])} bestaat niet.")
     if u.soortkeuze:  # externe invoer: alleen een soort die de plaats nu toelaat
         u.soortlijst = True
         u.soort = next((s for s in u.plaats.bootsoorten if str(s.id) == u.soortkeuze), None)
@@ -317,7 +308,7 @@ def _beoordeel_regel(u, w):
     else:
         u.soort = _soort_zoeken(t["bootsoort"], w.soorten)
         u.soortlijst = u.soort is None
-        fout = (f"De bootsoort {_kort(t['bootsoort'])} bestaat niet of is dubbelzinnig, "
+        fout = (f"De bootsoort {csvbestand.kort(t['bootsoort'])} bestaat niet of is dubbelzinnig, "
                 "kies hem in de lijst.")
     if u.soort is None:
         _eigenaar(u, w)  # ook de eigenaar beoordelen: beide keuzes kunnen nodig zijn (#202)

@@ -53,8 +53,8 @@ def _toewijzen(p, b, actor):
         raise Regelfout(f"De eigenaar van boot {b.naam} is meer dan {leden.BEWAARJAREN} jaar oud-lid. "
                         "De boot krijgt geen plaats.")
     p.boot = b
-    log.schrijf(actor, "plaats.toegewezen", [f"plaats:{p.id}", f"rek:{p.rek_id}", f"boot:{b.id}",
-                                             *([f"lid:{b.lid_id}"] if b.lid_id else [])],
+    log.schrijf(actor, "plaats.toegewezen", [f"plaats:{p.id}", f"rek:{p.rek_id}",
+                                             *log.boot_verwijzingen(b)],
                 {"plaats": p.code, "boot": b.naam})
     wachtlijst.na_toewijzen(b, actor)
 
@@ -75,8 +75,8 @@ def _vrijgeven(p, actor):
     """Kern van vrijgeven op een vergrendelde plaats met een boot, zonder commit."""
     b = p.boot
     p.boot = None
-    log.schrijf(actor, "plaats.vrijgegeven", [f"plaats:{p.id}", f"rek:{p.rek_id}", f"boot:{b.id}",
-                                              *([f"lid:{b.lid_id}"] if b.lid_id else [])],
+    log.schrijf(actor, "plaats.vrijgegeven", [f"plaats:{p.id}", f"rek:{p.rek_id}",
+                                              *log.boot_verwijzingen(b)],
                 {"plaats": p.code, "boot": b.naam})
 
 
@@ -118,7 +118,7 @@ def verplaatsen(boot_id, plaats_id, actor):
         nieuw.boot = b
         log.schrijf(actor, "boot.verplaatst",
                     [f"plaats:{oud.id}", f"plaats:{nieuw.id}", *dict.fromkeys([f"rek:{oud.rek_id}", f"rek:{nieuw.rek_id}"]),
-                     f"boot:{b.id}", *([f"lid:{b.lid_id}"] if b.lid_id else [])],
+                     *log.boot_verwijzingen(b)],
                     {"van": oud.code, "naar": nieuw.code, "boot": b.naam})
         code = nieuw.code
     except Regelfout:

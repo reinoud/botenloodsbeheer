@@ -342,7 +342,8 @@ class Bezettingsimport(db.Model):
     aangemaakt_op: Mapped[datetime] = mapped_column(Tijdstip, server_default=func.now())
     verloopt_op: Mapped[datetime] = mapped_column(Tijdstip)
     regels: Mapped[list] = mapped_column(JSONB)  # [{regel, plaats, boot, bootsoort, eigenaar, lidnummer}]
-    keuzes: Mapped[dict] = mapped_column(JSONB, server_default="{}")  # {regelnummer: "overslaan" | "club" | lid-id}
+    # {"N": "club" | lid-id, "soort-N": soort-id, "overslaan-N": "1"}
+    keuzes: Mapped[dict] = mapped_column(JSONB, server_default="{}")
 
     beheerder: Mapped[Beheerder] = relationship()
 

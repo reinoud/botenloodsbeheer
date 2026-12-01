@@ -46,6 +46,11 @@ def schrijf(actor, actie, verwijzingen, gegevens=None, soort="mutatie"):
     )
 
 
+def boot_verwijzingen(boot):
+    """De verwijzingen van een boot voor het log: de boot en, als ze er is, de eigenaar."""
+    return [f"boot:{boot.id}", *([f"lid:{boot.lid_id}"] if boot.lid_id else [])]
+
+
 def regels(verwijzingen=None, acties=None, limiet=50, technisch=False, overslaan=0):
     """Nieuwste regels eerst, uit één logboek: standaard de bootmutaties, zodat geen overzicht
     technische regels toont. Het technische log toont alles wat geen bootmutatie is, ook oude
