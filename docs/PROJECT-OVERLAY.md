@@ -2,7 +2,7 @@
 
 **Project:** botenloodsbeheer
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.53
+**Versie overlay:** v0.6.54
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-01
@@ -121,6 +121,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Draaien twee reviewers tegelijk, zeg dan wie de unittests draait op de gedeelde testdatabase; de ander gebruikt een eigen `TEST_DB` (zie Bouw) of draait niets, en ruimt een eigen database na afloop op (#381).
 - Noem een aanname over wie welk element ziet (beheerder, kijker) met het bestand waar die vandaan komt, zoals `app/web/templates/base.html` of `tests/e2e/test_kijkers.py`; een aanname uit het hoofd is geen bron. Noem een vermoedelijke oorzaak alleen als vermoeden en laat eerst meten (#379).
 - Kan een acceptatiecriterium niet letterlijk worden nagespeeld, noem dan in de opdracht de reden die de regie bij het sluiten in het issue zet, zodat de reviewer die kan toetsen (#449).
+- Een audit of onderzoek dat de unittests draait, doet dat in een eigen tijdelijke compose-stack (`docker compose -p audit-<datum> ...`) en ruimt die op; lukt dat niet, dan meldt het agent welke tests niet gedraaid zijn. Een agent in een worktree schrijft zijn terugblik in `werk/terugblik/` van de worktree; de regie neemt hem over (audit 2026-12-01).
 
 #### Bouw
 
@@ -273,6 +274,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Draai je `compose run test` vanuit een worktree, gebruik dan een override met een eigen imagetag: `image: botenloods-dev` hertagt anders het image van de regie (#447).
 - Elk acceptatiecriterium krijgt een eigen regel in een log, ook als een andere stap het al afdekt (zoals `uv lock --check` naast `uv sync --locked`). Wijkt de regie af van de versie in een issue, werk dan de issuetekst bij (#447).
 - Noem bij een nalooponderzoek de bestaande tests die het onderwerp al dekken (bestand), zodat het agent geen gat zoekt dat al dicht is (#139).
+- `FOR KEY SHARE` in SQLAlchemy is `with_for_update={"read": True, "key_share": True}`; alleen `key_share` geeft `FOR NO KEY UPDATE` (#44).
 
 #### Review
 
@@ -394,6 +396,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Zeg in een reviewbrief hoe de reviewer een losse unittest draait als de gedeelde stack bezet is, of dat de regie die test zelf draait (#418).
 - Wijzigt het gedrag van de integratiecontainer, laat bouwer en reviewer dan ook `documentatie/beheer/integratiecontainer.md` en de docstring van `integratie/koppeling/__init__.py` nalopen (#440).
 - Herverdeelt een script commentaar, dan toetst de reviewer per diffblok dat de woordreeks gelijk blijft en dat er geen weesregel van één woord of één verwijzing ontstaat (#466).
+- Een reviewer die `test_migratie_en_taken.py` naast een ander draait, leidt in zijn kopie van de conftest ook `nieuwe_database('botenloods_migratie')` om naar een eigen naam (#44).
 
 #### E2E
 
@@ -481,6 +484,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Bij een rechtenwijziging: draai per recht dat de rol houdt een mutant die alleen dat recht intrekt, en noem per mutant de test die valt; een recht zonder vallende test is niet gedekt. Meld de reviewer of de gedeelde database al op de nieuwe migratie staat, zodat hij de live ACL toetst.
 - Bij een rechtenwijziging: zoek in alle tests met de marker `worker` (of `api`) naar setup via de domeinlaag in tabellen die de rol straks niet meer mag schrijven (zoals `foto=` of `png()`), en noem ze vooraf in de opdracht.
 - Een test die als eigenaar een constraint of kolom wijzigt, begint met `db.session.remove()` en `SET LOCAL lock_timeout`; de clientrequests van de fixture delen zijn sessie (#322).
+- Krijgt een domeinfunctie een nieuw rij-slot of recht, noem dan elke databaserol die die functie aanroept (web, api, taken via `flask seed` en CLI) en elk document met de rechtenlijst van die rol: ADR-007 (`botenloods_taken`), ADR-009, ADR-012, ADR-014 en architectuur §8.2. Die gaan mee in dezelfde commit (#44).
 
 #### Security en proxy
 
@@ -662,6 +666,7 @@ Nog geen. Format: `/Users/reinoud/Projects/AI/Prompt Pack/00d. Generic Improveme
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.54 | 2026-12-01 | Vier regels: eigen compose-stack en terugblik uit een worktree (Algemeen), `FOR KEY SHARE` in SQLAlchemy (Bouw), eigen migratiedatabase voor een reviewer (Review), rollen en rechtendocumenten bij een nieuw slot of recht (Migratie en database); uit de terugblikken van bedrock, sentinel, aegis en de audit bij #44 | Lessen |
 | v0.6.53 | 2026-12-01 | Eén regel (Review): oude shellregel vergelijken met de verwachting, alleen bash 3.2 op de host; uit de terugblik van sentinel bij #486 | Lessen |
 | v0.6.52 | 2026-11-30 | Eén regel (E2E): scriptfout in `draai.sh` vóór de eerste test bij een release-E2E; uit de terugblik van pipeline bij #484 | Lessen |
 | v0.6.51 | 2026-11-29 | Drie regels (Review): caplog in testmodus, een bronadapter volgen tot de API-ingang, bibliotheekcode lezen in de api-container; uit de terugblikken van sentinel en aegis bij #478 | Lessen |
