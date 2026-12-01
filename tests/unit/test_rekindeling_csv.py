@@ -252,6 +252,16 @@ def test_import_schrijft_alleen_aantallen_in_het_technische_log(app):
     assert acties().count("rek.aangemaakt") == 2 and acties().count("plaats.aangemaakt") == 2
 
 
+def test_na_de_kopregel_telt_alleen_de_sleutelkolom_voor_commentaar(app):
+    """#492: een omschrijving met # in de eerste kolom is geen commentaar; # in de kolom rek wel."""
+    kop = "omschrijving;rek;verdieping;vak;bootsoorten;clubplaats"
+    data = bestand("#Stelling;A;1;1;Kajak;nee", ";# commentaar;;;;", "# opmerking",
+                   "x;B;1;1;Kajak;nee", kop=kop)
+    assert importeer(data)["plaatsen_nieuw"] == 2
+    assert {r.naam: r.omschrijving for r in db.session.scalars(select(Rek))} == {
+        "A": "#Stelling", "B": "x"}
+
+
 def test_import_zonder_regels_verandert_niets_en_logt_niets(app):
     plaats()
     voor = stand()
@@ -361,11 +371,12 @@ def test_foute_regel_weigert_het_hele_bestand_met_regelnummer_en_reden(app, rege
     assert stand() == voor  # ook het goede rek Goed is niet aangemaakt
 
 
-def test_rek_met_hekje_in_een_andere_kolom_dan_de_eerste_is_een_fout(app):
-    regels = fouten_van(bestand("nee;Kajak;1;1;;#A", kop="clubplaats;bootsoorten;verdieping;vak;"
-                                                       "omschrijving;rek"))
-    assert regels == [("Regel 2: Geef het rek een naam van 1 tot 10 tekens, zonder / en zonder # "
-                       "vooraan en zonder stuurtekens.")]
+def test_rek_met_hekje_in_een_andere_kolom_dan_de_eerste_is_commentaar(app):
+    """Sinds #492 telt na de kopregel de sleutelkolom rek, waar die ook staat."""
+    voor = stand()
+    importeer(bestand("nee;Kajak;1;1;;#A", kop="clubplaats;bootsoorten;verdieping;vak;"
+                                              "omschrijving;rek"))
+    assert stand() == voor
 
 
 def test_dubbele_plaats_en_afwijkende_omschrijving(app):

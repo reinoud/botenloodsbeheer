@@ -2,7 +2,7 @@
 
 **Status:** Voorgesteld
 **Datum:** 2026-11-06
-**Versie:** v0.2.10
+**Versie:** v0.2.11
 **Stories:** issue #157 (rekindeling), issue #158 (bezetting), issue #202 (bootsoort kiezen); backlog BLB-045 (rekindeling) en BLB-048 (bezetting)
 
 ## Context
@@ -24,7 +24,7 @@ Het voorstel uit de issues blijft.
 |-----------|-------|
 | Scheidingsteken | Puntkomma; een kopregel zonder puntkomma geeft "verkeerd scheidingsteken" |
 | Codering | Export UTF-8 met BOM. Import leest UTF-8 met of zonder BOM, anders "sla op als CSV UTF-8". Geen gok naar Windows-1252 |
-| Commentaar | Een regel waarvan de eerste cel na inlezen met `#` begint; dat werkt ook als Excel de cel tussen aanhalingstekens zet. De lege export heeft uitleg, toegestane bootsoorten, een voorbeeldregel als commentaar en de kopregel |
+| Commentaar | Voor de kopregel een regel waarvan de eerste cel na inlezen met `#` begint. Na de kopregel telt alleen de sleutelkolom (`rek` bij de rekindeling, `plaats` bij de bezetting), waar die ook staat; een omschrijving of bootnaam met `#` vooraan is dus gegevens (#492). Dat werkt ook als Excel de cel tussen aanhalingstekens zet. De lege export heeft uitleg, toegestane bootsoorten, een voorbeeldregel als commentaar en de kopregel |
 | Kolommen | Precies die van de kopregel, volgorde vrij |
 | Grenzen | Hooguit 256 kB (de route leest niet verder) en 2000 regels. Alleen `.csv`, gecontroleerd op inhoud. Veldlengtes als in het model. Een stuurteken of regeleinde in een veld is een fout; reknaam, omschrijving, bootsoort en bootnaam weigeren stuurtekens ook op het scherm, zodat een rondgang altijd slaagt |
 | Formules | Een exportcel die begint met `=`, `+`, `-`, `@`, tab of CR krijgt een `'` ervoor; de import haalt precies die `'` weg, zodat een rondgang niets verandert |
@@ -73,7 +73,7 @@ Bevestigen kan pas zonder `te koppelen` en `fout`; zo'n regel slaat de beheerder
 **Bevestigen, alles of niets.** Eén transactie:
 
 1. Nieuwe boten aanmaken (kern van `boot_aanmaken`).
-2. Vergrendelen zoals `toewijzen`: alle betrokken boten (uit het bestand en huidige bewoners) oplopend op id, daarna alle betrokken plaatsen (doel en herkomst) oplopend op id. Zo lopen twee imports niet op elkaar vast.
+2. Vergrendelen zoals `toewijzen`: alle betrokken boten (uit het bestand en huidige bewoners) oplopend op id, daarna alle betrokken plaatsen (doel en herkomst) oplopend op id, daarna de eigenaren van de regels met `FOR KEY SHARE`, oplopend op id, zoals `erop_zetten` (#44). De ledenimport neemt alleen de leden (`FOR UPDATE`, oplopend op id) en sluit de volgorde, dus ziet bevestigen een lid dat tegelijk oud-lid wordt (#495). Zo lopen twee imports niet op elkaar vast, behalve bij een nieuwe boot: die neemt via de FK al eerder een slot op zijn lid (#503).
 3. Elke regel opnieuw controleren.
 4. Alle vrijgaven (kern van `vrijgeven`), daarna alle toewijzingen (kern van `toewijzen`, met `wachtlijst.na_toewijzen`).
 5. Koppelingen onthouden, lopende import verwijderen, logregel, commit.
@@ -94,7 +94,7 @@ Migratie `0016` (na `0015` van de open branch; anders volgt het nummer de head) 
 | `botenloods_taken` | SELECT, DELETE |
 | `botenloods_api` | geen |
 
-`web` krijgt voor de import geen extra recht op `lid`: de import leest leden en wijzigt ze niet. Wel geeft migratie `0024` (issue #44) `botenloods_web` en `botenloods_taken` `UPDATE (id)` op `lid`: PostgreSQL vraagt dat voor het rij-slot `FOR KEY SHARE` waarmee `wachtlijst.erop_zetten` het lid van de eigenaar vergrendelt, zodat de ledenimport (`FOR UPDATE` op alle leden, via `botenloods_api`) en het op de lijst zetten elkaar niet kruisen. Het kolomrecht op `id` laat geen andere kolom van `lid` schrijven; `botenloods_taken` heeft het omdat `flask seed` `erop_zetten` aanroept. De downgrade verwijdert beide tabellen met hun rechten. De migratietest doet upgrade, downgrade, upgrade. Een test bewijst dat de cascade werkt als de opschoning als `botenloods_taken` een lid verwijdert (zekerheid: Probable).
+`web` krijgt voor de import geen extra recht op `lid`: de import leest leden en wijzigt ze niet. Wel geeft migratie `0024` (issue #44) `botenloods_web` en `botenloods_taken` `UPDATE (id)` op `lid`: PostgreSQL vraagt dat voor het rij-slot `FOR KEY SHARE` waarmee `wachtlijst.erop_zetten` en `bezetting_csv.bevestigen` (#495, alleen `web`) het lid van de eigenaar vergrendelt, zodat de ledenimport (`FOR UPDATE` op alle leden, via `botenloods_api`) en het op de lijst zetten elkaar niet kruisen. Het kolomrecht op `id` laat geen andere kolom van `lid` schrijven; `botenloods_taken` heeft het omdat `flask seed` `erop_zetten` aanroept. De downgrade verwijdert beide tabellen met hun rechten. De migratietest doet upgrade, downgrade, upgrade. Een test bewijst dat de cascade werkt als de opschoning als `botenloods_taken` een lid verwijdert (zekerheid: Probable).
 
 ### 5. Webroutes
 
@@ -142,6 +142,7 @@ De standaard geldt tot een besluit.
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.2.11 | 2026-12-01 | Commentaar na de kopregel alleen in de sleutelkolom; bevestigen vergrendelt de eigenaren van de regels met `FOR KEY SHARE`, na boten en plaatsen | Besluit stakeholder 2026-12-01, issues #492 en #495 |
 | v0.2.10 | 2026-12-01 | Migratie 0024: `UPDATE (id)` op `lid` voor `botenloods_web` en `botenloods_taken`, voor het slot op het lid bij het op de wachtlijst zetten | Besluit stakeholder 2026-12-01, issue #44 |
 | v0.2.9 | 2026-11-17 | Oud-lid: de import weigert ook binnen de bewaartermijn, met een eigen controle, nu het scherm Boten een oud-lid toestaat; het koppelscherm toont geen oud-leden | Besluiten stakeholder 2026-11-16 en 2026-11-17, issue #298 |
 | v0.2.8 | 2026-11-15 | De standaardbootsoort per verdieping gaat niet mee in de CSV van de rekindeling; een rek uit een import heeft geen standaard | Issue #164, besluit stakeholder 2026-11-14, herzien 2026-11-15 |

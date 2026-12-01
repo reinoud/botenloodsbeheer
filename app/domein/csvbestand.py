@@ -53,8 +53,10 @@ def _leeg(rij):
 def lees(data, kolommen):
     """Geeft (rijen, meldingen): rijen is [(regelnummer, {kolom: tekst})] zonder commentaar en
     lege regels, in de volgorde van het bestand, de cellen getrimd en zonder de ' van een
-    geneutraliseerde formule. Meldingen zijn fouten per regel (kolomtelling, stuurtekens). Een
-    fout in het bestand zelf (grootte, codering, scheidingsteken, kolommen) is een CsvFout."""
+    geneutraliseerde formule. Commentaar is vóór de kopregel een regel met # in de eerste cel,
+    daarna een regel met # in de sleutelkolom (kolommen[0]); de kolomvolgorde is vrij (#492).
+    Meldingen zijn fouten per regel (kolomtelling, stuurtekens). Een fout in het bestand zelf
+    (grootte, codering, scheidingsteken, kolommen) is een CsvFout."""
     if len(data) > MAX_BYTES:
         raise CsvFout([f"Het bestand is groter dan {MAX_BYTES // 1024} kB."])
     if b"\0" in data:
@@ -67,15 +69,17 @@ def lees(data, kolommen):
         raise CsvFout([f"Het bestand heeft meer dan {MAX_REGELS} regels."])
 
     lezer = csv.reader(io.StringIO(tekst, newline=""), delimiter=";", strict=True)
-    kop, rijen, meldingen, vorige = None, [], [], 0
+    kop, sleutel, rijen, meldingen, vorige = None, 0, [], [], 0
     try:
         for rij in lezer:
             regel, vorige = vorige + 1, lezer.line_num  # een veld met regeleinde beslaat meer regels
-            if _leeg(rij) or rij[0].startswith("#"):
+            # een korte regel zonder sleutelkolom (zoals "# opmerking") toetst de eerste cel
+            if _leeg(rij) or rij[sleutel if sleutel < len(rij) else 0].startswith("#"):
                 continue
             if kop is None:
                 kop = [cel.strip().lower() for cel in rij]
                 _controleer_kop(kop, kolommen, regel)
+                sleutel = kop.index(kolommen[0])
                 continue
             if len(rij) != len(kop):
                 meldingen.append(f"Regel {regel}: {len(kop)} kolommen verwacht, {len(rij)} gevonden.")

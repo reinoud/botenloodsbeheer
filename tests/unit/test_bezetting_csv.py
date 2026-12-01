@@ -38,7 +38,7 @@ from app.models import (
     Wachtlijst,
     db,
 )
-from tests.unit.conftest import WEB
+from tests.unit.conftest import API, WEB
 from tests.unit.hulp import beheerder_met_wachtwoord, lid, race
 from tests.unit.test_indeling_en_toewijzing import acties, boot, plaats, soort
 from tests.unit.test_tokens import eigenaar
@@ -147,6 +147,17 @@ def test_lege_export_is_een_sjabloon_met_uitleg_en_voorbeelden_en_importeren_wei
     with pytest.raises(Regelfout, match="geen regels"):
         bezetting_csv.uploaden(data, actor)
     assert db.session.scalar(select(Bezettingsimport)) is None
+
+
+def test_hekje_in_bootnaam_is_geen_commentaar_en_hekje_in_plaats_wel(app, actor, anna):
+    """#492: bij omgedraaide kolommen telt na de kopregel alleen de kolom plaats voor commentaar."""
+    plaats("A/1/1")
+    plaats("A/1/2")
+    data = bestand("#Reiger;A/1/1;Kajak;;1001", ";# commentaar;;;", "Fuut;A/1/2;Kajak;;1001",
+                   kop="boot;plaats;bootsoort;eigenaar;lidnummer")
+    uitkomst = beoordeling(data, actor)
+    assert {n: u.uitkomst for n, u in uitkomst.items()} == {2: "nieuwe boot", 4: "nieuwe boot"}
+    assert uitkomst[2].tekst["boot"] == "#Reiger"
 
 
 def test_export_weigert_een_rek_dat_met_hekje_begint(app):
@@ -883,7 +894,7 @@ def test_vergrendel_houdt_zowel_de_boten_als_de_plaatsen_vast(app, anna, tabel):
     engine = create_engine(WEB)
     try:
         with engine.connect() as probe:
-            bezetting_csv._vergrendel({b.id}, {p.id})
+            bezetting_csv._vergrendel({b.id}, {p.id}, set())
             with pytest.raises(OperationalError, match="could not obtain lock"):
                 probe.execute(text(f"SELECT id FROM {tabel} WHERE id = :id FOR UPDATE NOWAIT"), {"id": rij})
     finally:
@@ -924,12 +935,46 @@ def test_een_boot_of_plaats_die_intussen_verandert_wordt_na_het_vergrendelen_opn
     fouten = race(app, ["SELECT id FROM plaats WHERE id = :p FOR UPDATE",
                         "UPDATE plaats SET boot_id = :g WHERE id = :p"], {"p": p.id, "g": gast.id},
                   alleen_regelfouten(lambda: bezetting_csv.bevestigen(actor), anders))
-    assert fouten == ["Er is intussen iets veranderd aan de boten of plaatsen. Probeer het opnieuw."]
+    assert fouten == [
+        "Er is intussen iets veranderd aan de boten, plaatsen of leden. Probeer het opnieuw."]
     assert not anders
     db.session.expire_all()
     assert db.session.get(Plaats, p.id).boot_id == gast.id
     assert db.session.scalar(select(Boot).where(Boot.naam == "Reiger")) is None
     assert db.session.scalar(select(Bezettingsimport)) is not None
+
+
+def test_bevestigen_en_ledenimport_die_het_lid_oud_lid_maakt_tegelijk(app, actor, anna):
+    """#495: de ledenimport (eerste sessie, FOR UPDATE op de leden, zoals leden.importeer) maakt het
+    lid oud-lid; bevestigen wacht op het slot op het lid, leest het lid opnieuw en weigert. Zonder
+    slot wacht bevestigen niet (race() faalt); zonder populate_existing wijst de toewijzing naar
+    een lid dat nog lid lijkt. Een bestaande boot: een nieuwe boot neemt zelf al een FK-slot op het
+    lid, en dat verbergt het ontbrekende slot."""
+    p = plaats("A/1/1")
+    boot(anna.id, "Kajak", "Reiger")
+    bezetting_csv.uploaden(bestand("A/1/1;Reiger;Kajak;;1001"), actor)
+    anders = []
+    fouten = race(app, ["SELECT id FROM lid FOR UPDATE",
+                        "UPDATE lid SET opzegdatum = current_date - 1 WHERE id = :l"],
+                  {"l": anna.id}, url=API,
+                  actie=alleen_regelfouten(lambda: bezetting_csv.bevestigen(actor), anders))
+    assert len(fouten) == 1 and "regels te koppelen of met een fout" in fouten[0] and not anders
+    assert db.session.get(Plaats, p.id).boot_id is None
+    assert db.session.scalar(select(Bezettingsimport)) is not None
+
+
+def test_vergrendel_houdt_het_lid_vast_na_de_boten_en_plaatsen(app, anna):
+    """_vergrendel direct: een tweede sessie kan de rij van het lid niet FOR UPDATE nemen."""
+    engine = create_engine(WEB)
+    try:
+        with engine.connect() as probe:
+            bezetting_csv._vergrendel(set(), set(), {anna.id})
+            with pytest.raises(OperationalError, match="could not obtain lock"):
+                probe.execute(text("SELECT id FROM lid WHERE id = :id FOR UPDATE NOWAIT"),
+                              {"id": anna.id})
+    finally:
+        db.session.rollback()
+        engine.dispose()
 
 
 def test_een_plaats_die_intussen_clubplaats_wordt_geeft_de_algemene_melding_van_de_tweede_controle(app, actor, anna):

@@ -367,17 +367,19 @@ def _beoordeel_regel(u, w):
 
 
 def _betrokken(uitkomsten):
-    """De boten en plaatsen die bevestigen vergrendelt: boot uit het bestand en huidige bewoner,
-    plaats en herkomst (ADR-014 §3)."""
-    boot_ids, plaats_ids = set(), set()
+    """De boten, plaatsen en leden die bevestigen vergrendelt: boot uit het bestand en huidige
+    bewoner, plaats en herkomst, en de eigenaar van de regel (ADR-014 §3)."""
+    boot_ids, plaats_ids, lid_ids = set(), set(), set()
     for u in uitkomsten:
         if u.uitkomst in GEEN_ACTIE + BLOKKEERT:
             continue
         plaats_ids.add(u.plaats.id)
         boot_ids |= {b.id for b in (u.boot, u.bewoner) if b}
+        if u.lid:
+            lid_ids.add(u.lid.id)
         if u.herkomst:
             plaats_ids.add(u.herkomst.id)
-    return boot_ids, plaats_ids
+    return boot_ids, plaats_ids, lid_ids
 
 
 def overzicht():
@@ -397,13 +399,19 @@ def overzicht():
 # Bevestigen
 
 
-def _vergrendel(boot_ids, plaats_ids):
-    """Eerst de boten, dan de plaatsen, beide oplopend op id: twee imports (of een import en
-    toewijzen of boot_wijzigen, die boot en dan plaats vergrendelen) lopen niet vast."""
+def _vergrendel(boot_ids, plaats_ids, lid_ids):
+    """Eerst de boten, dan de plaatsen, dan de leden, elk oplopend op id: twee imports (of een
+    import en toewijzen, boot_wijzigen of erop_zetten, die boot en dan plaats of lid nemen) lopen
+    niet vast, en de ledenimport (alle leden, geen boten of plaatsen) sluit het rijtje. Behalve
+    bij een nieuwe boot: die neemt via de FK al eerder een slot op zijn lid (#503)."""
     db.session.scalars(select(Boot).where(Boot.id.in_(boot_ids)).order_by(Boot.id)
                        .with_for_update(of=Boot).execution_options(populate_existing=True)).all()
     db.session.scalars(select(Plaats).where(Plaats.id.in_(plaats_ids)).order_by(Plaats.id)
                        .with_for_update(of=Plaats).execution_options(populate_existing=True)).all()
+    # FOR KEY SHARE wacht op de FOR UPDATE van de ledenimport en blokkeert twee imports niet (#495).
+    db.session.scalars(select(Lid).where(Lid.id.in_(lid_ids)).order_by(Lid.id)
+                       .with_for_update(read=True, key_share=True, of=Lid)
+                       .execution_options(populate_existing=True)).all()
 
 
 def _blokkade(uitkomsten):
@@ -420,7 +428,7 @@ def bevestigen(actor):
         imp = _lopend_of_fout()
         eerste = beoordeel(imp)
         _blokkade(eerste)
-        boot_ids, plaats_ids = _betrokken(eerste)
+        boot_ids, plaats_ids, lid_ids = _betrokken(eerste)
         try:
             for u in eerste:
                 if u.uitkomst == "nieuwe boot":
@@ -429,13 +437,13 @@ def bevestigen(actor):
                     boot_ids.add(b.id)
         except Regelfout:
             raise Regelfout(NIET_UITGEVOERD) from None  # de melding van de kern kan een naam uit de database noemen
-        _vergrendel(boot_ids, plaats_ids)
+        _vergrendel(boot_ids, plaats_ids, lid_ids)
         uitkomsten = beoordeel(imp, vers=True)
         _blokkade(uitkomsten)
-        nu_boten, nu_plaatsen = _betrokken(uitkomsten)
-        if not (nu_boten <= boot_ids and nu_plaatsen <= plaats_ids):
-            raise Regelfout("Er is intussen iets veranderd aan de boten of plaatsen. Probeer het "
-                            "opnieuw.")
+        nu_boten, nu_plaatsen, nu_leden = _betrokken(uitkomsten)
+        if not (nu_boten <= boot_ids and nu_plaatsen <= plaats_ids and nu_leden <= lid_ids):
+            raise Regelfout("Er is intussen iets veranderd aan de boten, plaatsen of leden. "
+                            "Probeer het opnieuw.")
         acties = sorted((u for u in uitkomsten if u.uitkomst not in GEEN_ACTIE),
                         key=lambda u: u.plaats.id)
         vrij = {p.id: p for u in acties for p in (u.herkomst, u.plaats if u.bewoner else None) if p}
