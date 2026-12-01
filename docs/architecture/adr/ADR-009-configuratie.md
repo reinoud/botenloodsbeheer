@@ -2,7 +2,7 @@
 
 **Status:** Aanvaard, 2026-10-30 (API-schakelaar: besluit van de stakeholder, architectuur §9, besluit 5); herzien 2026-10-31 (logo en integratiecontainer)
 **Datum:** 2026-10-30
-**Versie:** v1.5.0
+**Versie:** v1.5.1
 **Stories:** BLB-007, BLB-009, BLB-027, BLB-028, BLB-029
 
 ## Context
@@ -16,7 +16,7 @@ De vuistregel: wat de installatie technisch laat werken of een geheim is, staat 
 | Instelling | Waar | Standaard | Reden |
 |------------|------|-----------|-------|
 | `SECRET_KEY` | Omgeving | Geen; de applicatie start niet zonder | Geheim |
-| `DATABASE_URL`, per dienst een eigen waarde en databaserol: `web` mag het log alleen lezen en aanvullen, `api` mag leden aanmaken en bijwerken, `worker` mag opschonen, `migrate` is eigenaar | Omgeving | Geen | Geheim, ADR-006 en ADR-012. Eén naam per dienst in plaats van een aparte `DATABASE_URL_TAKEN` (slice 1a) |
+| `DATABASE_URL`, per dienst een eigen waarde en databaserol: `web` mag het log alleen lezen en aanvullen, `api` mag leden aanmaken en bijwerken (`web` en `worker` hebben op `lid` alleen `UPDATE (id)` voor een rij-slot, #44), `worker` mag opschonen, `migrate` is eigenaar | Omgeving | Geen | Geheim, ADR-006 en ADR-012. Eén naam per dienst in plaats van een aparte `DATABASE_URL_TAKEN` (slice 1a) |
 | `BASIS_URL` | Omgeving | Geen | Vast per installatie, altijd `https://` (besloten, §9 besluit 2); in QR-codes |
 | `TOTP_SLEUTEL` | Omgeving | Geen; de applicatie start niet zonder | Geheim; versleutelt de TOTP-geheimen (ADR-001) |
 | `API_INGESCHAKELD` | Omgeving | `true` | Besluit van de stakeholder: een installatiekeuze, standaard aan (2026-10-31); wijzigen vraagt een herstart van `api` en `web` (statuspagina). Uit betekent ook: geen import van leden |
@@ -61,6 +61,7 @@ Instellingen in de applicatie leest de basistemplate per verzoek uit de database
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v1.5.1 | 2026-12-01 | Rechten op `lid`: `UPDATE (id)` voor `web` en `worker` voor een rij-slot | Issue #44, migratie 0024 |
 | v1.5.0 | 2026-11-08 | `LOGO_BESTAND` vervalt; het logo staat in de applicatie (tabel `afbeelding`) en wijzigen geeft een logregel | Besluit stakeholder 2026-11-08, issue #186 (ADR-008) |
 | v1.4.0 | 2026-11-06 | Primaire en secundaire kleur vervallen; migratie 0015 verwijdert de rijen `kleur_primair` en `kleur_secundair` uit `instelling` | Besluit stakeholder 2026-11-06, issue #150 |
 | v1.3.1 | 2026-11-03 | Bootsoorten beheerd op `/instellingen` | Bouw slice 11, issue #56 |
