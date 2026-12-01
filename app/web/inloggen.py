@@ -19,7 +19,15 @@ from flask import (
 from webauthn.helpers import base64url_to_bytes, bytes_to_base64url
 
 from app.domein import Actor, Regelfout, beheerders
-from app.web import bp, getal, inloggen_vereist, recent_ingelogd, start_sessie, veilig_doel
+from app.web import (
+    FORMULIER_VERLOPEN,
+    bp,
+    getal,
+    inloggen_vereist,
+    recent_ingelogd,
+    start_sessie,
+    veilig_doel,
+)
 
 MISLUKT = (
     "Inloggen is mislukt. Na vijf fouten is inloggen met wachtwoord 15 minuten geblokkeerd."
@@ -44,14 +52,15 @@ def _challenge():
 def inloggen():
     if g.beheerder:
         return redirect(url_for("web.rekoverzicht"))
-    return render_template("inloggen.html", volgende=veilig_doel(request.args.get("volgende")))
+    return render_template("inloggen.html", volgende=veilig_doel(request.args.get("volgende")),
+                           verlopen=FORMULIER_VERLOPEN if request.args.get("verlopen") else None)
 
 
 @bp.post("/inloggen")
 def inloggen_wachtwoord():
     volgende = veilig_doel(request.form.get("volgende"))
     b = beheerders.wachtwoord_controleren(
-        request.form.get("gebruikersnaam", "").strip(), request.form.get("wachtwoord", "")
+        request.form.get("gebruikersnaam", "").strip().lower(), request.form.get("wachtwoord", "")
     )
     if not b:
         flash(MISLUKT, "fout")

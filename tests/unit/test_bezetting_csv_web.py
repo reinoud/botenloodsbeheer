@@ -10,6 +10,7 @@ from sqlalchemy import select
 
 from app.domein import CLI, Actor, bezetting_csv, csvbestand, leden
 from app.models import Beheerder, Bezettingsimport, Boot, Bootsoort, Lid, Naamkoppeling, db
+from app.web import FORMULIER_VERLOPEN
 from tests.unit.hulp import als_api, lid
 from tests.unit.test_bezetting_csv import bestand, leg, plaats
 from tests.unit.test_web_beheer import ingelogd  # noqa: F401  fixture
@@ -111,8 +112,8 @@ def test_koppelen_annuleren_en_koppeling_verwijderen_vragen_alleen_een_inlog(ing
 def test_elke_post_vraagt_een_csrf_token(app, ingelogd, pad):  # noqa: F811
     app.config["WTF_CSRF_ENABLED"] = True  # zoals in productie
     r = ingelogd.post(pad, data={"bestand": (io.BytesIO(bestand("A/1/1;Reiger;Kajak;;")), "b.csv")},
-                      content_type="multipart/form-data")
-    assert r.status_code == 400 and db.session.scalar(select(Bezettingsimport)) is None
+                      content_type="multipart/form-data", follow_redirects=True)
+    assert FORMULIER_VERLOPEN in r.text and db.session.scalar(select(Bezettingsimport)) is None
 
 
 # Uploaden

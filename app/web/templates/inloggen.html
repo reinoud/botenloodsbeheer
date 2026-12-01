@@ -1,8 +1,14 @@
 {% extends "base.html" %}
+{% from "_melding.html" import meldingblok %}
 {% block titel %}Inloggen · {{ vereniging }}{% endblock %}
 {% block inhoud %}
 {# Na een mislukte poging staat het wachtwoordblok open (BV-64, 1B). #}
-{% set mislukt = get_flashed_messages(category_filter=['fout'])|length > 0 %}
+{% set mislukt = verlopen or get_flashed_messages(category_filter=['fout'])|length > 0 %}
+{% if verlopen %}
+<div class="bl-meldingen">
+  {% call meldingblok('danger') %}{{ verlopen }}{% endcall %}
+</div>
+{% endif %}
 <h1>Inloggen</h1>
 <section class="dj-panel bl-paneel" aria-labelledby="passkey-kop">
   <h2 class="dj-panel__title" id="passkey-kop">Met een passkey</h2>
@@ -22,7 +28,7 @@
       {% if volgende %}<input type="hidden" name="volgende" value="{{ volgende }}">{% endif %}
       <div class="ds-field">
         <label class="ds-field__label" for="gebruikersnaam">Gebruikersnaam</label>
-        <input class="ds-input" id="gebruikersnaam" name="gebruikersnaam" type="text" autocomplete="username" required>
+        <input class="ds-input" id="gebruikersnaam" name="gebruikersnaam" type="text" autocomplete="username" autocapitalize="none" required>
       </div>
       <div class="ds-field">
         <label class="ds-field__label" for="wachtwoord">Wachtwoord</label>

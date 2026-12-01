@@ -19,6 +19,7 @@ from flask import (
     session,
     url_for,
 )
+from flask_wtf.csrf import CSRFError
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from app import INT_MAX
@@ -30,6 +31,7 @@ bp = Blueprint("web", __name__)
 SESSIEDUUR = 12 * 3600
 # Recente inlog vereist voor elke route met blijvend effect op toegang of instellingen (ADR-001).
 RECENT = 10 * 60
+FORMULIER_VERLOPEN = "Het formulier was verlopen. Probeer het opnieuw."
 OPNIEUW = "Je inlog is ouder dan 10 minuten. Log opnieuw in en probeer het nog eens."
 
 
@@ -220,6 +222,18 @@ def bestand_te_groot(fout):
         return fout
     flash(afbeeldingen.TE_GROOT + afbeeldingen.VORIGE * vorige, "fout")
     return redirect(doel)
+
+
+# Een CSRF-fout is meestal een formulier dat te lang openstond of een verlopen sessie. Terug naar de
+# pagina van het formulier (de Referer van dezelfde host) met een melding; de actie is niet gebeurd.
+@bp.app_errorhandler(CSRFError)
+def formulier_verlopen(fout):
+    if request.is_json:  # de passkeyknoppen (fetch) tonen `fout` zelf
+        return jsonify(fout=FORMULIER_VERLOPEN), 400
+    if not session:  # een flash zet een cookie die de sessie van een beheerder overschrijft
+        return redirect(url_for("web.inloggen", verlopen=1))
+    flash(FORMULIER_VERLOPEN, "fout")
+    return redirect(inlogdoel() or url_for("web.inloggen"))
 
 
 @bp.app_context_processor
