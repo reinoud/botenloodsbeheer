@@ -2,7 +2,7 @@
 
 **Project:** botenloodsbeheer
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.57
+**Versie overlay:** v0.6.58
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-01
@@ -281,6 +281,8 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Noem bij een getalsinstelling het geldige bereik (zoals "0 of hoger"), niet alleen het type (#491).
 - Verandert de afhandeling van een bestaande foutcode (zoals CSRF van 400 naar een redirect), zoek dan vooraf in `tests/` op `WTF_CSRF_ENABLED` en de oude statuscode en noem de gevonden tests. Elke test op die weigering toetst daarna de melding (flash of gevolgde pagina), niet alleen status en locatie, en de bouwer draait een mutant die de controle uitzet (#489).
 - Tel de regellengte alleen over de toegevoegde regels van de diff (`git diff --cached -U0`), niet over het hele bestand (#489).
+- Een regelsaldo in een opruimissue ("ongeveer N regels minder") is een schatting; de acceptatie is gedrag ongewijzigd en de suite groen (#493).
+- Noem bij het weghalen van een overgangstak de release (tag) waarin de nieuwe vorm is uitgerold (#493).
 
 #### Review
 
@@ -462,6 +464,8 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - `docker compose logs --since` neemt een duur of een volledige UTC-datum (`2026-11-28T01:10:29Z`), geen losse kloktijd (#456).
 
 - Een E2E-stap die containers stopt, wacht met een lus die ook verbindingsfouten opnieuw probeert (Traefik stuurt kort naar een gestopte container), en zet de containers in een trap terug, ook na een fout (#418).
+- De stakeholder zit tijdens de release-E2E bij de terminal om de prompts van Blast Radius te bevestigen. De regie spreekt het tijdstip vooraf af en meldt het; zonder antwoord binnen 10 minuten stopt `up` (#506).
+- Bepaal vóór het releaseissue met `git diff --stat <vorige tag>..main -- migrations/ .env.example docker-compose.yml` of de release een migratie of een gewijzigde instelling bevat (#506).
 
 #### Migratie en database
 
@@ -677,6 +681,7 @@ Nog geen. Format: `/Users/reinoud/Projects/AI/Prompt Pack/00d. Generic Improveme
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.58 | 2026-12-01 | Vier regels: regelsaldo en overgangstak (Bouw), stakeholder bij de terminal tijdens de release-E2E en migratiecontrole vóór het releaseissue (E2E); uit de terugblikken bij #493 en #506 | Lessen |
 | v0.6.57 | 2026-12-01 | Vier regels en één aanvulling: complexe shellregel in een script (Algemeen), restrisico-issue in een herreview (Review), slotvolgorde buiten de diff en racetest met een bestaande boot (Migratie en database), `sys.path` bij een proef (Security en proxy); uit de terugblikken bij #495 en #492 | Lessen |
 | v0.6.56 | 2026-12-01 | Vijf regels: proefbestand in de scratchpad (Algemeen), gewijzigde foutafhandeling en regellengte over de diff (Bouw), configuratiemutant (Review), proef op worktreecode (Security en proxy); uit de terugblikken bij #489 en #494 | Lessen |
 | v0.6.55 | 2026-12-01 | Twee regels (Bouw): tekens die meegaan als een weigering schoonmaken wordt, en het bereik van een getalsinstelling; uit de terugblikken van bedrock en aegis bij #490 en #491 | Lessen |
