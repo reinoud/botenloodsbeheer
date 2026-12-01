@@ -11,6 +11,7 @@ from sqlalchemy.exc import ProgrammingError
 
 from app.domein import CLI, Actor, Regelfout, boten, leden, log, toewijzing, vandaag, wachtlijst
 from app.models import Boot, Logregel, Plaats, Wachtlijst, db
+from tests.unit.conftest import API
 from tests.unit.hulp import lid, race
 from tests.unit.test_boot_wijzigen import BOOTSLOT, wijzig
 from tests.unit.test_indeling_en_toewijzing import acties, boot, plaats, soort
@@ -296,6 +297,17 @@ def test_gelijktijdig_twee_keer_erop_zetten(app):
                   {"b": b.id}, lambda: wachtlijst.erop_zetten(b.id, None, CLI))
     assert fouten == ["Boot Zeemeeuw staat al op de wachtlijst."]
     assert op_lijst(b).aangemeld_op == date(2024, 1, 1)
+
+
+def test_gelijktijdig_erop_zetten_en_import_die_het_lid_oud_lid_maakt(app):
+    """#44: de import (eerste sessie, FOR UPDATE op de leden, zoals leden.importeer) maakt het lid
+    oud-lid; erop_zetten wacht, ziet het oud-lid en weigert. De boot blijft niet op de lijst."""
+    b = boot(lid().id)
+    fouten = race(app, ["SELECT id FROM lid FOR UPDATE",
+                        "UPDATE lid SET opzegdatum = current_date - 1 WHERE id = :l"],
+                  {"l": b.lid_id}, lambda: wachtlijst.erop_zetten(b.id, None, CLI), url=API)
+    assert fouten == ["De eigenaar van boot Zeemeeuw is oud-lid. De boot kan niet op de wachtlijst."]
+    assert op_lijst(b) is None and not regels("wachtlijst.toegevoegd")
 
 
 def test_gelijktijdig_eraf_halen_en_toewijzen(app):

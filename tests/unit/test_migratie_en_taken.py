@@ -144,7 +144,26 @@ def test_precies_een_migratiehead():
     """Leest de scriptmap rechtstreeks: bij een tweede head faalt de assert hieronder, niet de
     fixture `database` (#161)."""
     scripts = ScriptDirectory.from_config(Config("alembic.ini"))
-    assert scripts.get_heads() == ["0023"]
+    assert scripts.get_heads() == ["0024"]
+
+
+def test_migratie_0024_geeft_web_en_worker_alleen_het_kolomrecht_voor_het_slot_en_de_downgrade_trekt_het_in(database):
+    """#44: FOR KEY SHARE op lid vraagt UPDATE op een kolom; verder schrijft web niets op lid."""
+    cfg = nieuwe_database("botenloods_migratie")
+    command.upgrade(cfg, "0023")
+    engine = create_engine(cfg.get_main_option("sqlalchemy.url"))
+    vraag = text("SELECT column_name FROM information_schema.column_privileges WHERE table_name = 'lid' "
+                 "AND grantee IN ('botenloods_web', 'botenloods_taken') AND privilege_type = 'UPDATE' "
+                 "ORDER BY grantee")
+    with engine.connect() as c:
+        assert c.execute(vraag).scalars().all() == []
+    command.upgrade(cfg, "0024")
+    with engine.connect() as c:
+        assert c.execute(vraag).scalars().all() == ["id", "id"]
+    command.downgrade(cfg, "0023")
+    with engine.connect() as c:
+        assert c.execute(vraag).scalars().all() == []
+    engine.dispose()
 
 
 @pytest.mark.parametrize("sql", ["INSERT INTO lid (lidnummer, naam) VALUES ('9', 'X')",

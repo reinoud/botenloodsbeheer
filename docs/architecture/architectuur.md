@@ -1,7 +1,7 @@
 # Architectuur botenloodsbeheer
 
 **Project:** botenloodsbeheer
-**Versie:** v0.12.0
+**Versie:** v0.12.1
 **Datum:** 2026-11-20
 **Opgesteld door:** Foundation, Principal Architect
 **Status:** Concept, besluiten van de stakeholder verwerkt (2026-10-30 en 2026-10-31)
@@ -220,7 +220,7 @@ A staat los van de API en sluit issue #17. B gaat vóór C, omdat C het contract
 
 | Principe | Status | Toelichting |
 |----------|--------|-------------|
-| Minimale rechten | Compliant | Containers zonder root; database-accounts zonder superuser, per dienst een rol, alleen `api` schrijft leden; `integratie` zonder databasetoegang; tokens met losse rechten; geen adres, telefoon of e-mail van leden in de database (#180) |
+| Minimale rechten | Compliant | Containers zonder root; database-accounts zonder superuser, per dienst een rol, alleen `api` schrijft leden (`web` en `worker` hebben `UPDATE (id)` op `lid` voor een rij-slot, #44); `integratie` zonder databasetoegang; tokens met losse rechten; geen adres, telefoon of e-mail van leden in de database (#180) |
 | Gelaagde verdediging | Compliant | Traefik (rate limits, headers, CSP) voor Flask; constraints in de database onder de domeinregels |
 | Veilig falen | Compliant | Import breekt af zonder wijziging; de API staat standaard aan maar alleen op het interne netwerk (`API_INGESCHAKELD=true`, whitelist `KOPPELNET`); terugschrijven staat standaard uit; een ongeldig logo wordt niet getoond |
 | Scheiding | Compliant | Eén plek voor regels; de enige externe koppeling zit in een eigen container die alleen de API kent |
@@ -289,6 +289,7 @@ De intake gaat voor. Deze botsingen zijn niet gladgestreken; apex hoort de backl
 | Versie | Datum | Wijziging |
 |--------|-------|-----------|
 | v0.1.0 | 2026-10-30 | Eerste versie met ADR-001 tot en met ADR-011 |
+| v0.12.1 | 2026-12-01 | Issue #44: `UPDATE (id)` op `lid` voor `web` en `worker`, voor het slot bij het op de wachtlijst zetten (§8.2; ADR-007 v1.5.2, ADR-009 v1.5.1, ADR-012 v1.13.1, ADR-014 v0.2.10) |
 | v0.12.0 | 2026-11-20 | Issue #353: `beheerder.lid_id` (ADR-015 v1.2.0, ADR-006 v1.8.0, ADR-007 v1.5.0, ADR-010 v1.3.0) |
 | v0.11.0 | 2026-11-18 | Issue #322: rol beheerder of kijker (ADR-015) in §1 en de tabel `beheerder` |
 | v0.10.1 | 2026-11-18 | Issue #327: een verse stack importeert de leden één keer; de eerste import zonder opzegdatums vervalt (§6.2, §6.3) |

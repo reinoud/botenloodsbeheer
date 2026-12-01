@@ -2,7 +2,7 @@
 
 **Status:** Voorgesteld
 **Datum:** 2026-11-06
-**Versie:** v0.2.9
+**Versie:** v0.2.10
 **Stories:** issue #157 (rekindeling), issue #158 (bezetting), issue #202 (bootsoort kiezen); backlog BLB-045 (rekindeling) en BLB-048 (bezetting)
 
 ## Context
@@ -94,7 +94,7 @@ Migratie `0016` (na `0015` van de open branch; anders volgt het nummer de head) 
 | `botenloods_taken` | SELECT, DELETE |
 | `botenloods_api` | geen |
 
-`web` krijgt geen extra recht op `lid`: de import leest leden en wijzigt ze niet. De downgrade verwijdert beide tabellen met hun rechten. De migratietest doet upgrade, downgrade, upgrade. Een test bewijst dat de cascade werkt als de opschoning als `botenloods_taken` een lid verwijdert (zekerheid: Probable).
+`web` krijgt voor de import geen extra recht op `lid`: de import leest leden en wijzigt ze niet. Wel geeft migratie `0024` (issue #44) `botenloods_web` en `botenloods_taken` `UPDATE (id)` op `lid`: PostgreSQL vraagt dat voor het rij-slot `FOR KEY SHARE` waarmee `wachtlijst.erop_zetten` het lid van de eigenaar vergrendelt, zodat de ledenimport (`FOR UPDATE` op alle leden, via `botenloods_api`) en het op de lijst zetten elkaar niet kruisen. Het kolomrecht op `id` laat geen andere kolom van `lid` schrijven; `botenloods_taken` heeft het omdat `flask seed` `erop_zetten` aanroept. De downgrade verwijdert beide tabellen met hun rechten. De migratietest doet upgrade, downgrade, upgrade. Een test bewijst dat de cascade werkt als de opschoning als `botenloods_taken` een lid verwijdert (zekerheid: Probable).
 
 ### 5. Webroutes
 
@@ -142,6 +142,7 @@ De standaard geldt tot een besluit.
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.2.10 | 2026-12-01 | Migratie 0024: `UPDATE (id)` op `lid` voor `botenloods_web` en `botenloods_taken`, voor het slot op het lid bij het op de wachtlijst zetten | Besluit stakeholder 2026-12-01, issue #44 |
 | v0.2.9 | 2026-11-17 | Oud-lid: de import weigert ook binnen de bewaartermijn, met een eigen controle, nu het scherm Boten een oud-lid toestaat; het koppelscherm toont geen oud-leden | Besluiten stakeholder 2026-11-16 en 2026-11-17, issue #298 |
 | v0.2.8 | 2026-11-15 | De standaardbootsoort per verdieping gaat niet mee in de CSV van de rekindeling; een rek uit een import heeft geen standaard | Issue #164, besluit stakeholder 2026-11-14, herzien 2026-11-15 |
 | v0.2.7 | 2026-11-14 | Na Regel overslaan houdt de soortlijst de soorten van de plaats; een onverwachte databasefout bij het uploaden lekt geen bestandsinhoud; het aanmaken van een nieuwe boot valt onder de algemene melding | Issues #218 en #167 |

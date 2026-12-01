@@ -101,10 +101,10 @@ def logo_zetten(inhoud=None):
     return instellingen.logo()
 
 
-def race(app, sql, params, actie):
+def race(app, sql, params, actie, url=WEB):
     """Twee databasesessies. De eerste vergrendelt een rij en wijzigt die met de SQL-regels in
     sql (de eerste regel is de SELECT ... FOR UPDATE). Intussen draait actie in een tweede sessie
-    en moet wachten tot de eerste commit. Geeft de meldingen van de Regelfouten van actie."""
+    en moet wachten tot de eerste commit. De eerste sessie draait met url (standaard de webrol). Geeft de meldingen van de Regelfouten van actie."""
     fouten = []
 
     def tweede():
@@ -114,7 +114,7 @@ def race(app, sql, params, actie):
             except Regelfout as fout:
                 fouten.append(str(fout))
 
-    engine = create_engine(WEB)
+    engine = create_engine(url)
     with engine.connect() as eerste:
         for regel in sql:
             eerste.execute(text(regel), params)

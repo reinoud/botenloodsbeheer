@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from app.domein import Regelfout, leden, log, vandaag
-from app.models import Boot, Plaats, Wachtlijst, db
+from app.models import Boot, Lid, Plaats, Wachtlijst, db
 
 
 def _verwijzingen(boot):
@@ -73,12 +73,18 @@ def weigering(b):
 def erop_zetten(boot_id, aangemeld_op, actor):
     """Zet een boot van een lid zonder plaats op de lijst van zijn bootsoort. Eerst de boot
     vergrendelen, net als toewijzen: zo krijgt een boot niet tegelijk een plaats en een plek op
-    de lijst, en zetten twee beheerders hem niet allebei erop."""
+    de lijst, en zetten twee beheerders hem niet allebei erop. Ook de eigenaar krijgt een slot:
+    de import neemt FOR UPDATE op alle leden, dus wacht erop_zetten tot die klaar is en ziet dan
+    het oud-lid (weigering), of de import wacht en haalt de boot er daarna af (#44)."""
     try:
         dag = _datum(aangemeld_op)
         b = db.session.get(Boot, boot_id, with_for_update=True, populate_existing=True)
         if b is None:
             raise Regelfout("Deze boot bestaat niet.")
+        if b.lid_id:
+            # FOR KEY SHARE is het zwakste slot dat FOR UPDATE van de import tegenhoudt, en blokkeert
+            # niet twee beheerders met boten van hetzelfde lid. Opnieuw lezen voor de weigering.
+            db.session.get(Lid, b.lid_id, with_for_update={"read": True, "key_share": True}, populate_existing=True)
         if reden := weigering(b):
             raise Regelfout(reden)
         if db.session.scalar(select(Plaats.code).where(Plaats.boot_id == b.id)):
@@ -88,9 +94,8 @@ def erop_zetten(boot_id, aangemeld_op, actor):
     except Regelfout:
         db.session.rollback()
         raise
-    # shortcut: een import die het lid tegelijk oud-lid maakt, ziet deze regel niet; lijsten()
-    # verbergt de boot en de volgende import haalt hem eraf. Een slot op het lid als dat vaker
-    # speelt.
+    # Een opzegdatum die tussen twee imports verstrijkt, vangt dit slot niet: lijsten() verbergt
+    # de boot en de volgende import haalt hem eraf.
     db.session.add(Wachtlijst(boot=b, aangemeld_op=dag))
     log.schrijf(actor, "wachtlijst.toegevoegd", _verwijzingen(b),
                 {"boot": b.naam, "bootsoort": b.bootsoort.naam, "aangemeld_op": dag.isoformat()})

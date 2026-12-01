@@ -2,7 +2,7 @@
 
 **Status:** Besloten door Foundation (besluiten stakeholder 2026-10-31)
 **Datum:** 2026-10-31
-**Versie:** v1.13.0
+**Versie:** v1.13.1
 **Stories:** BLB-006, BLB-007, BLB-008, BLB-009, BLB-029 tot en met BLB-035, BLB-037
 
 ## Context
@@ -11,7 +11,7 @@ Een aparte, vervangbare container doet alle imports en exports: leden ophalen en
 
 ## Besluit
 
-**Containers en netwerken.** Er komen twee diensten bij. `api` draait het applicatie-image met `DIENST=api` en alleen de blueprint `/api/v1`, die `web` niet meer registreert. Alleen de rol `botenloods_api` maakt leden aan en werkt ze bij; `web` houdt leesrecht op `lid`. In `taakrun` ziet en wijzigt `botenloods_api` alleen de rijen met taak `ledenimport` of `bootaantallen`: een rijbeleid (migratie 0014) houdt hem weg bij de hartslag van de worker. `integratie` is een eigen image uit `integratie/`, zonder applicatiecode.
+**Containers en netwerken.** Er komen twee diensten bij. `api` draait het applicatie-image met `DIENST=api` en alleen de blueprint `/api/v1`, die `web` niet meer registreert. Alleen de rol `botenloods_api` maakt leden aan en werkt ze bij; `web` houdt leesrecht op `lid`, plus `UPDATE (id)` voor het rij-slot bij het op de wachtlijst zetten (migratie 0024, #44, ADR-014 §4). In `taakrun` ziet en wijzigt `botenloods_api` alleen de rijen met taak `ledenimport` of `bootaantallen`: een rijbeleid (migratie 0014) houdt hem weg bij de hartslag van de worker. `integratie` is een eigen image uit `integratie/`, zonder applicatiecode.
 
 | Netwerk | Leden | Eigenschap |
 |---------|-------|-----------|
@@ -74,6 +74,7 @@ Wie de API op internet wil, voegt bewust `compose.api-extern.yml` toe (BLB-042, 
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v1.13.1 | 2026-12-01 | Webrol: `UPDATE (id)` op `lid` voor een rij-slot | Issue #44, migratie 0024 |
 | v1.13.0 | 2026-11-23 | Lidnummers van ongeldige records alleen in `taakrun`; het antwoord van `PUT /api/v1/leden` blijft ongewijzigd | Besluiten stakeholder 2026-11-23, issue #381, ADR-004 v2.11.0 |
 | v1.12.0 | 2026-11-23 | Een 404 van Traefik telt niet als fout van de API: elke minuut opnieuw, hooguit vijf keer, daarna het uur | Besluit stakeholder 2026-11-23, issue #372 |
 | v1.11.0 | 2026-11-17 | `GET /api/v1/bootaantallen` levert geen oud-leden | Besluit stakeholder 2026-11-17, ADR-004 v2.10.0, issue #298 |
