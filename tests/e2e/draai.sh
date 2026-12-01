@@ -127,7 +127,7 @@ tokens_lezen=(-e "E2E_TOKEN_LEZEN=$(robot "e2e-lezen-$stempel" --recht bootaanta
 tokens=(-e "E2E_API_URL=http://$koppel_ip:8081/api/v1")
 for soort in api tempo prefix ingetrokken import; do
   extra=(); [[ $soort == import ]] && extra=(--recht leden:lezen)  # test_import.py telt de bestaande leden
-  waarde=$(token "$soort" "${eigen[@]}" "${extra[@]}")
+  waarde=$(token "$soort" "${eigen[@]}" ${extra[@]+"${extra[@]}"})  # bash 3.2: lege array is onder set -u unbound
   tokens+=(-e "E2E_TOKEN_$(tr '[:lower:]' '[:upper:]' <<<"$soort")=$waarde")
 done
 # VERVALST staat alleen 10.203.0.99 toe: het adres dat test_api.py in X-Forwarded-For zet.
