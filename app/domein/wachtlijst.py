@@ -10,10 +10,6 @@ from app.domein import Regelfout, leden, log, vandaag
 from app.models import Boot, Lid, Plaats, Wachtlijst, db
 
 
-def _verwijzingen(boot):
-    return [f"boot:{boot.id}", *([f"lid:{boot.lid_id}"] if boot.lid_id else [])]
-
-
 def lijsten(zoek="", bootsoort_id=None):
     """Per bootsoort de boten op de lijst, de langst wachtende eerst. Een boot van een oud-lid
     telt niet mee; de eerstvolgende import haalt hem eraf (BLB-008). Met zoek alleen boten
@@ -97,7 +93,7 @@ def erop_zetten(boot_id, aangemeld_op, actor):
     # Een opzegdatum die tussen twee imports verstrijkt, vangt dit slot niet: lijsten() verbergt
     # de boot en de volgende import haalt hem eraf.
     db.session.add(Wachtlijst(boot=b, aangemeld_op=dag))
-    log.schrijf(actor, "wachtlijst.toegevoegd", _verwijzingen(b),
+    log.schrijf(actor, "wachtlijst.toegevoegd", log.boot_verwijzingen(b),
                 {"boot": b.naam, "bootsoort": b.bootsoort.naam, "aangemeld_op": dag.isoformat()})
     db.session.commit()
 
@@ -106,7 +102,7 @@ def _eraf(w, actor, reden=None):
     """Haalt de boot van de lijst in de lopende transactie; de aanroeper commit."""
     b = w.boot
     db.session.delete(w)
-    log.schrijf(actor, "wachtlijst.verwijderd", _verwijzingen(b),
+    log.schrijf(actor, "wachtlijst.verwijderd", log.boot_verwijzingen(b),
                 {"boot": b.naam, "aangemeld_op": w.aangemeld_op.isoformat()}
                 | ({"reden": reden} if reden else {}))
 

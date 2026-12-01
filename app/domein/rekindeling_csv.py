@@ -2,7 +2,6 @@
 plaats: rek;omschrijving;verdieping;vak;bootsoorten;clubplaats. De import vult aan en werkt bij,
 alles of niets, en laat plaatsen buiten het bestand staan."""
 
-import re
 from dataclasses import dataclass
 
 from sqlalchemy import func, select
@@ -12,7 +11,6 @@ from app.domein.csvbestand import CsvFout
 from app.models import Bootsoort, Plaats, Rek, db
 
 KOLOMMEN = ("rek", "omschrijving", "verdieping", "vak", "bootsoorten", "clubplaats")
-_GETAL = re.compile(r"\d{1,2}", re.ASCII)
 
 UITLEG = (
     "# Rekindeling van de botenloods. Regels die met # beginnen zijn commentaar en worden genegeerd.",
@@ -48,10 +46,9 @@ def export(leeg=False):
         rijen.append(KOLOMMEN)
         return csvbestand.schrijf(rijen)
     rijen = [KOLOMMEN]
-    for r in indeling.rekken():
-        if r.naam.startswith("#"):
-            raise Regelfout(f"De naam van rek {r.naam} begint met #. Hernoem het rek eerst, want "
-                            "een regel met # vooraan is commentaar.")
+    rekken = indeling.rekken()
+    csvbestand.controleer_reknamen(rekken)
+    for r in rekken:
         rijen += [(r.naam, r.omschrijving, p.verdieping, p.vak,
                    "/".join(s.naam for s in p.bootsoorten), "ja" if p.is_clubplaats else "nee")
                   for p in r.plaatsen]
@@ -66,10 +63,6 @@ class _Regel:
     paar: tuple
     soortnamen: list
     clubplaats: bool
-
-
-def _kort(tekst):
-    return tekst if len(tekst) <= 30 else tekst[:30] + "…"
 
 
 def _op_regel(meldingen):
@@ -94,7 +87,7 @@ def _lees_regels(rijen, meldingen):
         rek, omschrijving = veld(indeling._naam, "rek"), veld(indeling._omschrijving, "omschrijving")
         paar = []
         for kolom, bereik in (("verdieping", indeling.VERDIEPINGEN), ("vak", indeling.VAKKEN)):
-            if _GETAL.fullmatch(cel[kolom]) and int(cel[kolom]) in bereik:
+            if csvbestand.GETAL.fullmatch(cel[kolom]) and int(cel[kolom]) in bereik:
                 paar.append(int(cel[kolom]))
             else:
                 fout(f"{kolom} moet een getal van {bereik[0]} tot en met {bereik[-1]} zijn.")
@@ -175,7 +168,7 @@ def _controleer(groepen, bestaand, plaatsen, soorten):
                 if len(kandidaten) == 1:
                     gevonden.append(kandidaten[0])
                 else:
-                    meldingen.append(f"Regel {r.regel}: de bootsoort {_kort(n)} "
+                    meldingen.append(f"Regel {r.regel}: de bootsoort {csvbestand.kort(n)} "
                                      + ("bestaat niet." if not kandidaten else
                                         "is dubbelzinnig, schrijf hem precies zoals in de applicatie."))
             if len(gevonden) == len(r.soortnamen):

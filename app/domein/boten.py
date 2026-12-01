@@ -14,10 +14,6 @@ from app.models import Boot, Bootsoort, Lid, Plaats, Rek, Taakrun, db
 BOOTAANTALLEN = "bootaantallen"  # taak in taakrun: wanneer de API ze voor het laatst leverde
 
 
-def _verwijzingen(boot):
-    return [f"boot:{boot.id}", *([f"lid:{boot.lid_id}"] if boot.lid_id else [])]
-
-
 def boten(zoek="", bootsoort_id=None):
     """Alle boten, of die waarvan boot of eigenaar de zoektekst bevat en die van de bootsoort zijn."""
     q = select(Boot).outerjoin(Boot.lid).where(leden.boot_of_lid_bevat(zoek))
@@ -107,7 +103,7 @@ def _boot_aanmaken(naam, bootsoort_id, lid_id, foto, actor, clubboot=False):
         b.afbeelding = afbeeldingen.verwerk(foto)
     db.session.add(b)
     db.session.flush()
-    log.schrijf(actor, "boot.aangemaakt", _verwijzingen(b),
+    log.schrijf(actor, "boot.aangemaakt", log.boot_verwijzingen(b),
                 {"naam": naam, "bootsoort": soort.naam, "clubboot": clubboot,
                  "eigenaar_onbekend": lid_id is None and not clubboot,
                  "foto": b.afbeelding is not None})
@@ -207,7 +203,8 @@ def foto_vervangen(boot_id, inhoud, actor):
     if oud:
         db.session.flush()  # eerst de verwijzing weg, dan de oude foto
         db.session.delete(oud)
-    log.schrijf(actor, "boot.foto_vervangen" if oud else "boot.foto_toegevoegd", _verwijzingen(b))
+    log.schrijf(actor, "boot.foto_vervangen" if oud else "boot.foto_toegevoegd",
+                log.boot_verwijzingen(b))
     db.session.commit()
     return True
 
@@ -220,7 +217,7 @@ def boot_verwijderen(boot_id, actor):
         db.session.rollback()
         raise Regelfout("Deze boot heeft een plaats. Geef de plaats eerst vrij.")
     foto = b.afbeelding
-    log.schrijf(actor, "boot.verwijderd", _verwijzingen(b), {"naam": b.naam})
+    log.schrijf(actor, "boot.verwijderd", log.boot_verwijzingen(b), {"naam": b.naam})
     db.session.delete(b)
     if foto:
         db.session.flush()

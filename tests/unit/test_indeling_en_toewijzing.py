@@ -45,6 +45,10 @@ def acties():
     return [r.actie for r in db.session.scalars(select(Logregel).order_by(Logregel.id))]
 
 
+def laatste_verwijzingen():
+    return db.session.scalar(select(Logregel).order_by(Logregel.id.desc())).verwijzingen
+
+
 # Indeling
 
 
@@ -165,6 +169,7 @@ def test_foto_vervangen_ruimt_oude_op(app):
     assert db.session.get(Boot, b.id).afbeelding.sleutel != oud
     assert afbeeldingen.op_sleutel(oud) is None
     assert acties()[-1] == "boot.foto_vervangen"
+    assert laatste_verwijzingen() == [f"boot:{b.id}", f"lid:{b.lid_id}"]
 
 
 def test_boot_met_plaats_niet_te_verwijderen(app):
@@ -174,6 +179,7 @@ def test_boot_met_plaats_niet_te_verwijderen(app):
         boten.boot_verwijderen(b.id, CLI)
     los = boot(lid("1002").id, foto=png())
     boten.boot_verwijderen(los.id, CLI)
+    assert laatste_verwijzingen() == [f"boot:{los.id}", f"lid:{los.lid_id}"]
     assert db.session.get(Boot, los.id) is None
     assert db.session.scalar(select(func.count()).select_from(Afbeelding)) == 1
     assert acties()[-1] == "boot.verwijderd"

@@ -47,8 +47,10 @@ def test_web_export_en_sjabloon(ingelogd):  # noqa: F811
     assert r.status_code == 200 and r.headers["Content-Type"] == "text/csv; charset=utf-8"
     assert r.headers["Content-Disposition"] == 'attachment; filename="bezetting.csv"'
     assert r.data == bezetting_csv.export() and b"A/1/1;Reiger;Kajak;Anna de Vries;1001" in r.data
+    assert r.headers["X-Content-Type-Options"] == "nosniff"
     r = ingelogd.get("/bezetting.csv?leeg=1")
     assert r.headers["Content-Disposition"] == 'attachment; filename="bezetting-leeg.csv"'
+    assert r.headers["X-Content-Type-Options"] == "nosniff"
     assert r.data == bezetting_csv.export(leeg=True) and b"# Voorbeeld" in r.data
 
 
