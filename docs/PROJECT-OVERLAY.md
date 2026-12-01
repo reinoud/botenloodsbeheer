@@ -2,7 +2,7 @@
 
 **Project:** botenloodsbeheer
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.56
+**Versie overlay:** v0.6.57
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-01
@@ -123,6 +123,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Kan een acceptatiecriterium niet letterlijk worden nagespeeld, noem dan in de opdracht de reden die de regie bij het sluiten in het issue zet, zodat de reviewer die kan toetsen (#449).
 - Een audit of onderzoek dat de unittests draait, doet dat in een eigen tijdelijke compose-stack (`docker compose -p audit-<datum> ...`) en ruimt die op; lukt dat niet, dan meldt het agent welke tests niet gedraaid zijn. Een agent in een worktree schrijft zijn terugblik in `werk/terugblik/` van de worktree; de regie neemt hem over (audit 2026-12-01).
 - Een proefbestand in de scratchpad mag blijven staan; de regie ruimt `scratchpad/<agent>/` op na de oplevering. Zo blokkeert een verwijderbevestiging de agent niet (#489).
+- Wordt een shellregel in een worktree als te complex geweigerd (`for`, `&&`, lange `docker compose`), zet hem dan in een script in de scratchpad-submap van het agent (#495).
 
 #### Bouw
 
@@ -403,6 +404,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Herverdeelt een script commentaar, dan toetst de reviewer per diffblok dat de woordreeks gelijk blijft en dat er geen weesregel van één woord of één verwijzing ontstaat (#466).
 - Een reviewer die `test_migratie_en_taken.py` naast een ander draait, leidt in zijn kopie van de conftest ook `nieuwe_database('botenloods_migratie')` om naar een eigen naam (#44).
 - Noem bij een configuratiemutant welke tests de productieconfiguratie gebruiken; tests die de vlag zelf zetten, tellen niet als dekking voor die mutant (#489).
+- Verwijst een herreview naar een issue met een restrisico, geef dan de kern van dat issue in één zin mee (#495).
 
 #### E2E
 
@@ -491,6 +493,8 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Bij een rechtenwijziging: zoek in alle tests met de marker `worker` (of `api`) naar setup via de domeinlaag in tabellen die de rol straks niet meer mag schrijven (zoals `foto=` of `png()`), en noem ze vooraf in de opdracht.
 - Een test die als eigenaar een constraint of kolom wijzigt, begint met `db.session.remove()` en `SET LOCAL lock_timeout`; de clientrequests van de fixture delen zijn sessie (#322).
 - Krijgt een domeinfunctie een nieuw rij-slot of recht, noem dan elke databaserol die die functie aanroept (web, api, taken via `flask seed` en CLI) en elk document met de rechtenlijst van die rol: ADR-007 (`botenloods_taken`), ADR-009, ADR-012, ADR-014 en architectuur §8.2. Die gaan mee in dezelfde commit (#44).
+- Wie een slot op meerdere rijen toevoegt, controleert of elke andere plek die dezelfde tabel vergrendelt dat in dezelfde volgorde doet (`order_by` op id), ook buiten de diff (#495).
+- Een racetest voor een slot op een lid gebruikt een bestaande boot; een nieuwe boot neemt via de FK zelf een slot op het lid en laat de mutant zonder slot overleven (#495).
 
 #### Security en proxy
 
@@ -574,7 +578,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 
 - Wijzigt wat een client van Traefik terugkrijgt (404, 503, headers), zoek dan in `integratie/` en `tests/` naar de code die op dat antwoord reageert (zoals `TRAEFIK_404` in `integratie/koppeling/__init__.py`) en noem die in de opdracht (#418).
 - Noem bij een Traefik-update de GHSA-nummers; de proefsectie krijgt per advisory één regel "raakt ons wel of niet, omdat ..." (#447).
-- Een proef op de nieuwe code van een worktree: `COPYFILE_DISABLE=1 tar --no-xattrs -C <worktree> -cf - app migrations | docker exec -i <web> tar -C /tmp/<map> -xf -`, draaien met `docker compose exec -T -w /tmp/<map> web python -I -`, en `/tmp/<map>` daarna opruimen; `docker cp` werkt niet door de alleen-lezen rootfs (#489).
+- Een proef op de nieuwe code van een worktree: `COPYFILE_DISABLE=1 tar --no-xattrs -C <worktree> -cf - app migrations | docker exec -i <web> tar -C /tmp/<map> -xf -`, draaien met `docker compose exec -T -w /tmp/<map> web python -I -`, en `/tmp/<map>` daarna opruimen; `docker cp` werkt niet door de alleen-lezen rootfs ; begin het script met `import sys; sys.path.insert(0, '/tmp/<map>')` (#489, #495).
 - Noem bij een herkenning op een header welke component die header zet (app, middleware of proxy), met bestand (#440).
 - Noem bij een proefuitkomst altijd het entrypoint (web, websecure of intern), ook in `werk/traefik-proeven.md`: dezelfde URL geeft per entrypoint een andere status (#469).
 
@@ -673,6 +677,7 @@ Nog geen. Format: `/Users/reinoud/Projects/AI/Prompt Pack/00d. Generic Improveme
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.57 | 2026-12-01 | Vier regels en één aanvulling: complexe shellregel in een script (Algemeen), restrisico-issue in een herreview (Review), slotvolgorde buiten de diff en racetest met een bestaande boot (Migratie en database), `sys.path` bij een proef (Security en proxy); uit de terugblikken bij #495 en #492 | Lessen |
 | v0.6.56 | 2026-12-01 | Vijf regels: proefbestand in de scratchpad (Algemeen), gewijzigde foutafhandeling en regellengte over de diff (Bouw), configuratiemutant (Review), proef op worktreecode (Security en proxy); uit de terugblikken bij #489 en #494 | Lessen |
 | v0.6.55 | 2026-12-01 | Twee regels (Bouw): tekens die meegaan als een weigering schoonmaken wordt, en het bereik van een getalsinstelling; uit de terugblikken van bedrock en aegis bij #490 en #491 | Lessen |
 | v0.6.54 | 2026-12-01 | Vier regels: eigen compose-stack en terugblik uit een worktree (Algemeen), `FOR KEY SHARE` in SQLAlchemy (Bouw), eigen migratiedatabase voor een reviewer (Review), rollen en rechtendocumenten bij een nieuw slot of recht (Migratie en database); uit de terugblikken van bedrock, sentinel, aegis en de audit bij #44 | Lessen |
