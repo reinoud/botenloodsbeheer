@@ -2,10 +2,10 @@
 
 **Project:** botenloodsbeheer
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.52
+**Versie overlay:** v0.6.53
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
-**Bijgewerkt:** 2026-11-29
+**Bijgewerkt:** 2026-12-01
 
 Sjabloon: `/Users/reinoud/Projects/AI/Prompt Pack/00c. Project Overlay Template - v1.14.0.md`.
 
@@ -276,6 +276,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 
 #### Review
 
+- Op deze host is alleen `/bin/bash` 3.2. Een reviewer vergelijkt een oude shellregel met de verwachting, niet met een andere bash, tenzij de regie een andere bash noemt (#486).
 - Verwijs in een brief naar een overlayregel met een zoekterm (zoals `grep -n get_signing_serializer docs/PROJECT-OVERLAY.md`), niet met een regelnummer.
 - Een reviewer die een eigen test naast de suite draait, mount zijn scratchpad read-only op `/scratch` en draait `pytest -p tests.unit.conftest --rootdir /app -p no:cacheprovider /scratch/<bestand>` met `-e PYTHONPATH=/app`; nooit een mount in `tests/`, want die maakt een bestand in de werkmap.
 - Bij een wijziging van een instelling van de Flask-sessie zoekt de reviewer naar sessiewaarden die ter plekke worden gewijzigd (`grep -rnE 'session(\.get\(|\[).*\.(append|update|pop)' app/`) en meldt of een wijziging stil verloren kan gaan (#419).
@@ -661,6 +662,7 @@ Nog geen. Format: `/Users/reinoud/Projects/AI/Prompt Pack/00d. Generic Improveme
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.53 | 2026-12-01 | Eén regel (Review): oude shellregel vergelijken met de verwachting, alleen bash 3.2 op de host; uit de terugblik van sentinel bij #486 | Lessen |
 | v0.6.52 | 2026-11-30 | Eén regel (E2E): scriptfout in `draai.sh` vóór de eerste test bij een release-E2E; uit de terugblik van pipeline bij #484 | Lessen |
 | v0.6.51 | 2026-11-29 | Drie regels (Review): caplog in testmodus, een bronadapter volgen tot de API-ingang, bibliotheekcode lezen in de api-container; uit de terugblikken van sentinel en aegis bij #478 | Lessen |
 | v0.6.50 | 2026-11-29 | Drie regels: bestaande tests noemen bij een nalooponderzoek (Bouw), woordreeks gelijk na een herverdeling van commentaar (Review), entrypoint bij elke proefuitkomst (Security en proxy); uit de terugblikken van milestone 25 (#466, #469, #139) | Lessen |
