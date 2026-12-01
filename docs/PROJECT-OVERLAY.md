@@ -2,7 +2,7 @@
 
 **Project:** botenloodsbeheer
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.55
+**Versie overlay:** v0.6.56
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-01
@@ -122,6 +122,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Noem een aanname over wie welk element ziet (beheerder, kijker) met het bestand waar die vandaan komt, zoals `app/web/templates/base.html` of `tests/e2e/test_kijkers.py`; een aanname uit het hoofd is geen bron. Noem een vermoedelijke oorzaak alleen als vermoeden en laat eerst meten (#379).
 - Kan een acceptatiecriterium niet letterlijk worden nagespeeld, noem dan in de opdracht de reden die de regie bij het sluiten in het issue zet, zodat de reviewer die kan toetsen (#449).
 - Een audit of onderzoek dat de unittests draait, doet dat in een eigen tijdelijke compose-stack (`docker compose -p audit-<datum> ...`) en ruimt die op; lukt dat niet, dan meldt het agent welke tests niet gedraaid zijn. Een agent in een worktree schrijft zijn terugblik in `werk/terugblik/` van de worktree; de regie neemt hem over (audit 2026-12-01).
+- Een proefbestand in de scratchpad mag blijven staan; de regie ruimt `scratchpad/<agent>/` op na de oplevering. Zo blokkeert een verwijderbevestiging de agent niet (#489).
 
 #### Bouw
 
@@ -277,6 +278,8 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - `FOR KEY SHARE` in SQLAlchemy is `with_for_update={"read": True, "key_share": True}`; alleen `key_share` geeft `FOR NO KEY UPDATE` (#44).
 - Vervangt een wijziging een weigering door schoonmaken (zoals stuurtekens die een spatie worden), noem dan welke tekens of waarden buiten het issue meegaan en of daar een test voor komt (#490).
 - Noem bij een getalsinstelling het geldige bereik (zoals "0 of hoger"), niet alleen het type (#491).
+- Verandert de afhandeling van een bestaande foutcode (zoals CSRF van 400 naar een redirect), zoek dan vooraf in `tests/` op `WTF_CSRF_ENABLED` en de oude statuscode en noem de gevonden tests. Elke test op die weigering toetst daarna de melding (flash of gevolgde pagina), niet alleen status en locatie, en de bouwer draait een mutant die de controle uitzet (#489).
+- Tel de regellengte alleen over de toegevoegde regels van de diff (`git diff --cached -U0`), niet over het hele bestand (#489).
 
 #### Review
 
@@ -399,6 +402,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Wijzigt het gedrag van de integratiecontainer, laat bouwer en reviewer dan ook `documentatie/beheer/integratiecontainer.md` en de docstring van `integratie/koppeling/__init__.py` nalopen (#440).
 - Herverdeelt een script commentaar, dan toetst de reviewer per diffblok dat de woordreeks gelijk blijft en dat er geen weesregel van één woord of één verwijzing ontstaat (#466).
 - Een reviewer die `test_migratie_en_taken.py` naast een ander draait, leidt in zijn kopie van de conftest ook `nieuwe_database('botenloods_migratie')` om naar een eigen naam (#44).
+- Noem bij een configuratiemutant welke tests de productieconfiguratie gebruiken; tests die de vlag zelf zetten, tellen niet als dekking voor die mutant (#489).
 
 #### E2E
 
@@ -570,6 +574,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 
 - Wijzigt wat een client van Traefik terugkrijgt (404, 503, headers), zoek dan in `integratie/` en `tests/` naar de code die op dat antwoord reageert (zoals `TRAEFIK_404` in `integratie/koppeling/__init__.py`) en noem die in de opdracht (#418).
 - Noem bij een Traefik-update de GHSA-nummers; de proefsectie krijgt per advisory één regel "raakt ons wel of niet, omdat ..." (#447).
+- Een proef op de nieuwe code van een worktree: `COPYFILE_DISABLE=1 tar --no-xattrs -C <worktree> -cf - app migrations | docker exec -i <web> tar -C /tmp/<map> -xf -`, draaien met `docker compose exec -T -w /tmp/<map> web python -I -`, en `/tmp/<map>` daarna opruimen; `docker cp` werkt niet door de alleen-lezen rootfs (#489).
 - Noem bij een herkenning op een header welke component die header zet (app, middleware of proxy), met bestand (#440).
 - Noem bij een proefuitkomst altijd het entrypoint (web, websecure of intern), ook in `werk/traefik-proeven.md`: dezelfde URL geeft per entrypoint een andere status (#469).
 
@@ -668,6 +673,7 @@ Nog geen. Format: `/Users/reinoud/Projects/AI/Prompt Pack/00d. Generic Improveme
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.56 | 2026-12-01 | Vijf regels: proefbestand in de scratchpad (Algemeen), gewijzigde foutafhandeling en regellengte over de diff (Bouw), configuratiemutant (Review), proef op worktreecode (Security en proxy); uit de terugblikken bij #489 en #494 | Lessen |
 | v0.6.55 | 2026-12-01 | Twee regels (Bouw): tekens die meegaan als een weigering schoonmaken wordt, en het bereik van een getalsinstelling; uit de terugblikken van bedrock en aegis bij #490 en #491 | Lessen |
 | v0.6.54 | 2026-12-01 | Vier regels: eigen compose-stack en terugblik uit een worktree (Algemeen), `FOR KEY SHARE` in SQLAlchemy (Bouw), eigen migratiedatabase voor een reviewer (Review), rollen en rechtendocumenten bij een nieuw slot of recht (Migratie en database); uit de terugblikken van bedrock, sentinel, aegis en de audit bij #44 | Lessen |
 | v0.6.53 | 2026-12-01 | Eén regel (Review): oude shellregel vergelijken met de verwachting, alleen bash 3.2 op de host; uit de terugblik van sentinel bij #486 | Lessen |
