@@ -7,7 +7,7 @@ from pathlib import Path
 
 import jsonschema
 import pytest
-from sqlalchemy import create_engine, select, text
+from sqlalchemy import create_engine, event, select, text
 from sqlalchemy.exc import ProgrammingError
 
 from app.domein import CLI, Regelfout, boten, leden, toewijzing, vandaag, wachtlijst
@@ -109,6 +109,24 @@ def test_ongeldige_records_overgeslagen_rest_verwerkt(importeer):
     assert str(lid["1"].lid_sinds) == "2020-01-01" and lid["1"].uit_bron_op is None
     assert set(lid) == {"1", "2", "7"} and len(lid["7"].naam) == 100
     assert "Zonder nummer" not in json.dumps([r.aantallen for r in runs()])
+
+
+def test_import_vergrendelt_de_leden_oplopend_op_id(importeer):
+    """#495: bevestigen van de bezettingsimport neemt leden oplopend op id; de ledenimport ook,
+    anders kunnen ze elkaar vastzetten (deadlock)."""
+    importeer([record("1"), record("2")])
+    sql = []
+
+    def bewaar(_conn, _cursor, statement, *_):
+        sql.append(statement)
+
+    event.listen(db.engine, "before_cursor_execute", bewaar)
+    try:
+        importeer([record("1"), record("2")])
+    finally:
+        event.remove(db.engine, "before_cursor_execute", bewaar)
+    slot = [s for s in sql if "FROM lid" in s and "FOR UPDATE" in s]
+    assert slot and all("ORDER BY lid.id" in s for s in slot)
 
 
 @pytest.mark.parametrize("naam, opgeslagen", [

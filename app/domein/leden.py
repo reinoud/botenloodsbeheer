@@ -233,7 +233,9 @@ def synchroniseer(records, actor):
             "actieve leden. Er is niets gewijzigd."
         )
 
-    bestaand = {lid.lidnummer: lid for lid in db.session.scalars(select(Lid).with_for_update())}
+    # oplopend op id, zoals bevestigen van de bezettingsimport: anders een deadlock (#495)
+    bestaand = {lid.lidnummer: lid
+                for lid in db.session.scalars(select(Lid).order_by(Lid.id).with_for_update())}
     for nummer, velden in geldig.items():
         lid = bestaand.get(nummer)
         if lid is None:
