@@ -8,6 +8,7 @@ from cryptography.fernet import Fernet
 from app import config, create_app
 from app.domein import CLI, beheerders
 from app.models import Beheerder, db
+from app.web import FORMULIER_VERLOPEN
 from tests.unit.hulp import WACHTWOORD, beheerder_met_wachtwoord, code_bij
 
 
@@ -89,8 +90,9 @@ def test_sessie_verloopt_na_12_uur(client):
 
 def test_csrf_verplicht(database):
     app = create_app({"TESTING": True})
-    r = app.test_client().post("/inloggen", data={"gebruikersnaam": "a", "wachtwoord": "b"})
-    assert r.status_code == 400
+    r = app.test_client().post("/inloggen", data={"gebruikersnaam": "a", "wachtwoord": "b"},
+                               follow_redirects=True)
+    assert FORMULIER_VERLOPEN in r.text  # formulier_verlopen, #489
 
 
 def test_health(client):

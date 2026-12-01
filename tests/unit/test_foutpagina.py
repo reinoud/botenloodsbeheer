@@ -100,10 +100,3 @@ def test_routes_met_een_eigen_404_blijven_zoals_ze_waren(client, pad):
     assert ("Deze pagina bestaat niet" in r.text) is pad.startswith("/p/")
     assert ("Foutcode" in r.text) is False
 
-
-def test_csrf_fout_zonder_sessie_krijgt_400_zonder_cookie_en_zonder_de_oorzaak(app):
-    # #364: een CSRF-fout is een 400 en loopt dus via foutpagina. Mutant: 400 weg uit de app_errorhandler.
-    app.config["WTF_CSRF_ENABLED"] = True  # zoals in productie
-    r = app.test_client().post("/inloggen", data={"gebruikersnaam": "x"})
-    pagina(r, 400, "/inloggen", False)
-    assert "Set-Cookie" not in r.headers and "csrf" not in r.text.lower()  # geen sessie (#9) en geen oorzaak

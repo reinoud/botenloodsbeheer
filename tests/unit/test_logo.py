@@ -13,6 +13,7 @@ from app import create_app
 from app.config import UPLOAD_MAX
 from app.domein import CLI, indeling, instellingen
 from app.models import Afbeelding, Instelling, Logregel, db
+from app.web import FORMULIER_VERLOPEN
 from tests.unit.conftest import WEB
 from tests.unit.hulp import logo_zetten, png
 from tests.unit.test_indeling_en_toewijzing import plaats
@@ -194,8 +195,8 @@ def test_zonder_inlog_geen_wijziging(client, pad):
 def test_csrf_token_is_vereist(ingelogd, app, pad):  # noqa: F811
     vorig = logo_zetten()
     app.config["WTF_CSRF_ENABLED"] = True
-    r = ingelogd.post(pad, data={"logo": (io.BytesIO(png(20, 20)), "l.png")})
-    assert r.status_code == 400 and instellingen.logo() == vorig
+    r = ingelogd.post(pad, data={"logo": (io.BytesIO(png(20, 20)), "l.png")}, follow_redirects=True)
+    assert FORMULIER_VERLOPEN in r.text and instellingen.logo() == vorig
     assert 'name="csrf_token"' in ingelogd.get("/instellingen").text.split("Logo opslaan")[0].split("<summary>Logo")[1]
 
 

@@ -11,6 +11,7 @@ from sqlalchemy import select
 from app.domein import CLI, Regelfout, csvbestand, indeling, rekindeling_csv, toewijzing
 from app.domein.csvbestand import CsvFout
 from app.models import Bootsoort, Logregel, Plaats, Rek, db
+from app.web import FORMULIER_VERLOPEN
 from tests.unit.hulp import lid, race
 from tests.unit.test_indeling_en_toewijzing import acties, boot, plaats, soort
 from tests.unit.test_web_beheer import ingelogd  # noqa: F401  fixture
@@ -515,9 +516,10 @@ def test_web_import_vraagt_een_recente_inlog(ingelogd):  # noqa: F811
 
 def test_web_import_vraagt_een_csrf_token(app, ingelogd):  # noqa: F811
     app.config["WTF_CSRF_ENABLED"] = True  # zoals in productie
-    token = re.search(r'name="csrf-token" content="([^"]+)"', ingelogd.get("/import-export").text)[1]
-    r = uploaden(ingelogd, bestand("A;;1;1;Kajak;nee"))
-    assert r.status_code == 400 and db.session.scalar(select(Rek)) is None
+    pagina = ingelogd.get("/import-export").text
+    token = re.search(r'name="csrf-token" content="([^"]+)"', pagina)[1]
+    r = uploaden(ingelogd, bestand("A;;1;1;Kajak;nee"), follow_redirects=True)
+    assert FORMULIER_VERLOPEN in r.text and db.session.scalar(select(Rek)) is None
     r = uploaden(ingelogd, bestand("A;;1;1;Kajak;nee"), headers={"X-CSRFToken": token})
     assert r.status_code == 302 and db.session.scalar(select(Rek)).naam == "A"
 
