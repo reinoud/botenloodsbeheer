@@ -362,12 +362,14 @@ def _betrokken(uitkomsten):
     bewoner, plaats en herkomst, en de eigenaar van de regel (ADR-014 §3)."""
     boot_ids, plaats_ids, lid_ids = set(), set(), set()
     for u in uitkomsten:
-        if u.uitkomst in GEEN_ACTIE + BLOKKEERT:
+        if u.uitkomst in (OVERGESLAGEN,) + BLOKKEERT:
+            continue
+        if u.lid:  # ook bij ongewijzigd: een gekozen koppeling neemt via de FK een slot op het lid (#503)
+            lid_ids.add(u.lid.id)
+        if u.uitkomst in GEEN_ACTIE:
             continue
         plaats_ids.add(u.plaats.id)
         boot_ids |= {b.id for b in (u.boot, u.bewoner) if b}
-        if u.lid:
-            lid_ids.add(u.lid.id)
         if u.herkomst:
             plaats_ids.add(u.herkomst.id)
     return boot_ids, plaats_ids, lid_ids
@@ -390,19 +392,23 @@ def overzicht():
 # Bevestigen
 
 
-def _vergrendel(boot_ids, plaats_ids, lid_ids):
-    """Eerst de boten, dan de plaatsen, dan de leden, elk oplopend op id: twee imports (of een
-    import en toewijzen, boot_wijzigen of erop_zetten, die boot en dan plaats of lid nemen) lopen
-    niet vast, en de ledenimport (alle leden, geen boten of plaatsen) sluit het rijtje. Behalve
-    bij een nieuwe boot: die neemt via de FK al eerder een slot op zijn lid (#503)."""
-    db.session.scalars(select(Boot).where(Boot.id.in_(boot_ids)).order_by(Boot.id)
-                       .with_for_update(of=Boot).execution_options(populate_existing=True)).all()
-    db.session.scalars(select(Plaats).where(Plaats.id.in_(plaats_ids)).order_by(Plaats.id)
-                       .with_for_update(of=Plaats).execution_options(populate_existing=True)).all()
+def _leden_vergrendelen(lid_ids):
+    """Oplopend op id, zoals de ledenimport (alle leden FOR UPDATE), en vóór elk ander slot op
+    een lid: de FK van een nieuwe boot of een naamkoppeling (#495, #503). Vóór de boten en
+    plaatsen kan: andere routes nemen op een lid ook alleen FOR KEY SHARE, en dat botst niet."""
     # FOR KEY SHARE wacht op de FOR UPDATE van de ledenimport en blokkeert twee imports niet (#495).
     db.session.scalars(select(Lid).where(Lid.id.in_(lid_ids)).order_by(Lid.id)
                        .with_for_update(read=True, key_share=True, of=Lid)
                        .execution_options(populate_existing=True)).all()
+
+
+def _vergrendel(boot_ids, plaats_ids):
+    """Eerst de boten, dan de plaatsen, elk oplopend op id: twee imports (of een import en
+    toewijzen, boot_wijzigen of erop_zetten, die boot en dan plaats nemen) lopen niet vast."""
+    db.session.scalars(select(Boot).where(Boot.id.in_(boot_ids)).order_by(Boot.id)
+                       .with_for_update(of=Boot).execution_options(populate_existing=True)).all()
+    db.session.scalars(select(Plaats).where(Plaats.id.in_(plaats_ids)).order_by(Plaats.id)
+                       .with_for_update(of=Plaats).execution_options(populate_existing=True)).all()
 
 
 def _blokkade(uitkomsten):
@@ -412,14 +418,15 @@ def _blokkade(uitkomsten):
 
 
 def bevestigen(actor):
-    """Voert de lopende import uit in één transactie, of niets (ADR-014 §3): nieuwe boten, dan
-    vergrendelen, elke regel opnieuw controleren, alle vrijgaven, alle toewijzingen, koppelingen
+    """Voert de lopende import uit in één transactie, of niets (ADR-014 §3): leden vergrendelen,
+    nieuwe boten, dan boten en plaatsen vergrendelen, elke regel opnieuw controleren, alle vrijgaven, alle toewijzingen, koppelingen
     onthouden, de import weg en één logregel. Geeft de aantallen."""
     try:
         imp = _lopend_of_fout()
         eerste = beoordeel(imp)
         _blokkade(eerste)
         boot_ids, plaats_ids, lid_ids = _betrokken(eerste)
+        _leden_vergrendelen(lid_ids)
         try:
             for u in eerste:
                 if u.uitkomst == "nieuwe boot":
@@ -428,7 +435,7 @@ def bevestigen(actor):
                     boot_ids.add(b.id)
         except Regelfout:
             raise Regelfout(NIET_UITGEVOERD) from None  # de melding van de kern kan een naam uit de database noemen
-        _vergrendel(boot_ids, plaats_ids, lid_ids)
+        _vergrendel(boot_ids, plaats_ids)
         uitkomsten = beoordeel(imp, vers=True)
         _blokkade(uitkomsten)
         nu_boten, nu_plaatsen, nu_leden = _betrokken(uitkomsten)

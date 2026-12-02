@@ -72,11 +72,12 @@ Bevestigen kan pas zonder `te koppelen` en `fout`; zo'n regel slaat de beheerder
 
 **Bevestigen, alles of niets.** Eén transactie:
 
-1. Nieuwe boten aanmaken (kern van `boot_aanmaken`).
-2. Vergrendelen zoals `toewijzen`: alle betrokken boten (uit het bestand en huidige bewoners) oplopend op id, daarna alle betrokken plaatsen (doel en herkomst) oplopend op id, daarna de eigenaren van de regels met `FOR KEY SHARE`, oplopend op id, zoals `erop_zetten` (#44). De ledenimport neemt alleen de leden (`FOR UPDATE`, oplopend op id) en sluit de volgorde, dus ziet bevestigen een lid dat tegelijk oud-lid wordt (#495). Zo lopen twee imports niet op elkaar vast, behalve bij een nieuwe boot: die neemt via de FK al eerder een slot op zijn lid (#503).
-3. Elke regel opnieuw controleren.
-4. Alle vrijgaven (kern van `vrijgeven`), daarna alle toewijzingen (kern van `toewijzen`, met `wachtlijst.na_toewijzen`).
-5. Koppelingen onthouden, lopende import verwijderen, logregel, commit.
+1. De eigenaren van de regels vergrendelen met `FOR KEY SHARE`, oplopend op id, zoals `erop_zetten` (#44). Ook de eigenaar van een ongewijzigde regel, want een gekozen naamkoppeling neemt via de FK een slot op het lid. De ledenimport neemt alleen de leden (`FOR UPDATE`, oplopend op id), dus wacht bevestigen op haar en ziet het een lid dat tegelijk oud-lid wordt (#495). Dit gebeurt vóór stap 2, omdat de FK van een nieuwe boot anders al eerder, in de volgorde van het bestand, een slot op het lid neemt (#503). Vóór de boten en plaatsen kan, want andere routes nemen op een lid ook alleen `FOR KEY SHARE`, en dat botst niet.
+2. Nieuwe boten aanmaken (kern van `boot_aanmaken`).
+3. Vergrendelen zoals `toewijzen`: alle betrokken boten (uit het bestand en huidige bewoners) oplopend op id, daarna alle betrokken plaatsen (doel en herkomst) oplopend op id. Zo lopen twee imports niet op elkaar vast.
+4. Elke regel opnieuw controleren.
+5. Alle vrijgaven (kern van `vrijgeven`), daarna alle toewijzingen (kern van `toewijzen`, met `wachtlijst.na_toewijzen`).
+6. Koppelingen onthouden, lopende import verwijderen, logregel, commit.
 
 Faalt een controle, dan volgt een rollback en een nieuw overzicht.
 

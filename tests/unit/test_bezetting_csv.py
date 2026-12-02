@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 from flask import render_template_string
-from sqlalchemy import create_engine, select, text
+from sqlalchemy import create_engine, event, select, text
 from sqlalchemy.exc import OperationalError
 
 from app.domein import (
@@ -895,7 +895,7 @@ def test_vergrendel_houdt_zowel_de_boten_als_de_plaatsen_vast(app, anna, tabel):
     engine = create_engine(WEB)
     try:
         with engine.connect() as probe:
-            bezetting_csv._vergrendel({b.id}, {p.id}, set())
+            bezetting_csv._vergrendel({b.id}, {p.id})
             with pytest.raises(OperationalError, match="could not obtain lock"):
                 probe.execute(text(f"SELECT id FROM {tabel} WHERE id = :id FOR UPDATE NOWAIT"), {"id": rij})
     finally:
@@ -964,18 +964,51 @@ def test_bevestigen_en_ledenimport_die_het_lid_oud_lid_maakt_tegelijk(app, actor
     assert db.session.scalar(select(Bezettingsimport)) is not None
 
 
-def test_vergrendel_houdt_het_lid_vast_na_de_boten_en_plaatsen(app, anna):
-    """_vergrendel direct: een tweede sessie kan de rij van het lid niet FOR UPDATE nemen."""
+def test_leden_vergrendelen_houdt_het_lid_vast(app, anna):
+    """_leden_vergrendelen direct: een tweede sessie kan de rij van het lid niet FOR UPDATE nemen."""
     engine = create_engine(WEB)
     try:
         with engine.connect() as probe:
-            bezetting_csv._vergrendel(set(), set(), {anna.id})
+            bezetting_csv._leden_vergrendelen({anna.id})
             with pytest.raises(OperationalError, match="could not obtain lock"):
                 probe.execute(text("SELECT id FROM lid WHERE id = :id FOR UPDATE NOWAIT"),
                               {"id": anna.id})
     finally:
         db.session.rollback()
         engine.dispose()
+
+
+def test_bevestigen_vergrendelt_de_leden_oplopend_voor_de_nieuwe_boten(app, actor, anna):
+    """#503: de FK van een nieuwe boot neemt een slot op zijn lid in de volgorde van het bestand.
+    Bevestigen vergrendelt de leden daarom eerst, oplopend op id, zoals de ledenimport."""
+    bert = lid("1002", "Bert Jansen")
+    assert anna.id < bert.id
+    plaats("A/1/1")
+    plaats("A/1/2")
+    bezetting_csv.uploaden(bestand("A/1/1;Hoog;Kajak;;1002", "A/1/2;Laag;Kajak;;1001"), actor)
+    sql = []
+
+    def bewaar(_conn, _cursor, statement, *_):
+        sql.append(statement)
+
+    event.listen(db.engine, "before_cursor_execute", bewaar)
+    try:
+        assert bezetting_csv.bevestigen(actor)["nieuw"] == 2
+    finally:
+        event.remove(db.engine, "before_cursor_execute", bewaar)
+    slot = next(i for i, s in enumerate(sql) if "FROM lid" in s and "FOR KEY SHARE" in s)
+    assert "ORDER BY lid.id" in sql[slot]
+    assert slot < next(i for i, s in enumerate(sql) if s.startswith("INSERT INTO boot"))
+
+
+def test_bevestigen_vergrendelt_ook_het_lid_van_een_ongewijzigde_regel(app, actor, anna):
+    """#503: ook een ongewijzigde regel kan een gekozen naamkoppeling onthouden, en die neemt via
+    de FK een slot op het lid. Dat lid hoort dus bij de vooraf vergrendelde leden."""
+    leg("A/1/1", "Reiger", anna.id)
+    bezetting_csv.uploaden(bestand("A/1/1;Reiger;Kajak;;1001"), actor)
+    uitkomsten = bezetting_csv.overzicht()["uitkomsten"]
+    assert [u.uitkomst for u in uitkomsten] == ["ongewijzigd"]
+    assert bezetting_csv._betrokken(uitkomsten) == (set(), set(), {anna.id})
 
 
 def test_een_plaats_die_intussen_clubplaats_wordt_geeft_de_algemene_melding_van_de_tweede_controle(app, actor, anna):
