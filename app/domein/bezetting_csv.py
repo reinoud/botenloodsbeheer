@@ -395,7 +395,9 @@ def overzicht():
 def _leden_vergrendelen(lid_ids):
     """Oplopend op id, zoals de ledenimport (alle leden FOR UPDATE), en vóór elk ander slot op
     een lid: de FK van een nieuwe boot of een naamkoppeling (#495, #503). Vóór de boten en
-    plaatsen kan: andere routes nemen op een lid ook alleen FOR KEY SHARE, en dat botst niet."""
+    plaatsen kan: erop_zetten en boot_wijzigen nemen op een lid alleen FOR KEY SHARE, en dat
+    botst niet. De ledenimport neemt FOR UPDATE in dezelfde volgorde, en opschonen verwijdert
+    alleen leden die bevestigen niet vergrendelt (oud-lid zonder boot op een plaats)."""
     # FOR KEY SHARE wacht op de FOR UPDATE van de ledenimport en blokkeert twee imports niet (#495).
     db.session.scalars(select(Lid).where(Lid.id.in_(lid_ids)).order_by(Lid.id)
                        .with_for_update(read=True, key_share=True, of=Lid)
@@ -419,8 +421,8 @@ def _blokkade(uitkomsten):
 
 def bevestigen(actor):
     """Voert de lopende import uit in één transactie, of niets (ADR-014 §3): leden vergrendelen,
-    nieuwe boten, dan boten en plaatsen vergrendelen, elke regel opnieuw controleren, alle vrijgaven, alle toewijzingen, koppelingen
-    onthouden, de import weg en één logregel. Geeft de aantallen."""
+    nieuwe boten, dan boten en plaatsen vergrendelen, elke regel opnieuw controleren, alle
+    vrijgaven, alle toewijzingen, koppelingen onthouden, de import weg en één logregel. Geeft de aantallen."""
     try:
         imp = _lopend_of_fout()
         eerste = beoordeel(imp)
