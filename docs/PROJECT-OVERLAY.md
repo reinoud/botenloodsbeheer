@@ -2,10 +2,10 @@
 
 **Project:** botenloodsbeheer
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.59
+**Versie overlay:** v0.6.60
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
-**Bijgewerkt:** 2026-12-01
+**Bijgewerkt:** 2026-12-02
 
 Sjabloon: `/Users/reinoud/Projects/AI/Prompt Pack/00c. Project Overlay Template - v1.14.0.md`.
 
@@ -125,6 +125,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Een proefbestand in de scratchpad mag blijven staan; de regie ruimt `scratchpad/<agent>/` op na de oplevering. Zo blokkeert een verwijderbevestiging de agent niet (#489).
 - Wordt een shellregel in een worktree als te complex geweigerd (`for`, `&&`, lange `docker compose`), zet hem dan in een script in de scratchpad-submap van het agent (#495).
 - De shell is zsh: zet testbestanden letterlijk in het pytest-commando, niet in een variabele. Een mutantmap in de gedeelde scratchpad draagt de naam van het agent (`sentinel503a`, `regie503a`) en de keten stopt als `mkdir` faalt (#508, #498).
+- In zsh leest `$p:ro` in een mountpad als modifier `:r`; zet accolades om elke variabele in een `-v`-pad (`${p}:ro`). Bewaar per mutant het uitvoerbestand in de scratchpad en noem het pad in de reviewbrief; een reviewer die tests draait, krijgt een eigen `TEST_DB`-naam mee (#512).
 
 #### Bouw
 
@@ -284,6 +285,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Tel de regellengte alleen over de toegevoegde regels van de diff (`git diff --cached -U0`), niet over het hele bestand (#489).
 - Een regelsaldo in een opruimissue ("ongeveer N regels minder") is een schatting; de acceptatie is gedrag ongewijzigd en de suite groen (#493).
 - Noem bij het weghalen van een overgangstak de release (tag) waarin de nieuwe vorm is uitgerold (#493).
+- Loop bij een nieuwe weigerregel na wat er gebeurt met gegevens die al zijn opgeslagen en die de regel nu weigert, in elke export en elke rondgang (#512).
 
 #### Review
 
@@ -685,6 +687,7 @@ Nog geen. Format: `/Users/reinoud/Projects/AI/Prompt Pack/00d. Generic Improveme
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.60 | 2026-12-02 | Twee regels: zsh-modifier in een mountpad, mutantuitvoer bewaren en eigen `TEST_DB` voor een reviewer (Algemeen), bestaande gegevens bij een nieuwe weigerregel (Bouw); uit de terugblikken bij #512 | Lessen |
 | v0.6.59 | 2026-12-02 | Vier regels: zsh en mutantmap met agentnaam (Algemeen), schrijfplek van een veld en mutanten na de suite (Review), FK, DELETE en sleutelupdate als slot (Migratie en database); uit de terugblikken bij #508, #498 en #503 | Lessen |
 | v0.6.58 | 2026-12-01 | Vier regels: regelsaldo en overgangstak (Bouw), stakeholder bij de terminal tijdens de release-E2E en migratiecontrole vóór het releaseissue (E2E); uit de terugblikken bij #493 en #506 | Lessen |
 | v0.6.57 | 2026-12-01 | Vier regels en één aanvulling: complexe shellregel in een script (Algemeen), restrisico-issue in een herreview (Review), slotvolgorde buiten de diff en racetest met een bestaande boot (Migratie en database), `sys.path` bij een proef (Security en proxy); uit de terugblikken bij #495 en #492 | Lessen |
