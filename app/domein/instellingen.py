@@ -5,7 +5,7 @@ ernaar. De kleuren komen uit de Dajaks-basis (ADR-002)."""
 from sqlalchemy import Text, cast, select
 from sqlalchemy.dialects.postgresql import insert
 
-from app.domein import Regelfout, afbeeldingen, log
+from app.domein import Regelfout, afbeeldingen, indeling, log
 from app.models import Afbeelding, Instelling, db
 
 STANDAARD = {"naam": "Botenloods"}
@@ -32,6 +32,9 @@ def opslaan(naam, actor):
     nieuw = {"naam": (naam or "").strip()}
     if not 1 <= len(nieuw["naam"]) <= 100:
         raise Regelfout("Geef de vereniging een naam van 1 tot 100 tekens.")
+    # De naam komt als eigenaar van een clubboot in de Excel-export (#519).
+    if indeling._stuurteken(nieuw["naam"]):
+        raise Regelfout("De naam van de vereniging mag geen stuurtekens of regeleinden bevatten.")
     rijen = _vergrendel(list(nieuw))
     wijzigingen = {}
     for k, waarde in nieuw.items():

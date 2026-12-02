@@ -305,7 +305,8 @@ def test_geen_kleurkiezers_en_kleurvelden_worden_genegeerd(app, ingelogd):  # no
     assert db.session.scalars(select(Instelling.sleutel)).all() == ["naam"]
 
 
-@pytest.mark.parametrize("naam", ["", "   ", "x" * 101], ids=["leeg", "spaties", "te lang"])
+@pytest.mark.parametrize("naam", ["", "   ", "x" * 101, "KV \u202eDe Fuut", "KV\u2028De Fuut"],
+                         ids=["leeg", "spaties", "te lang", "bidi", "u2028"])
 def test_ongeldige_naam_geweigerd(app, naam):
     with pytest.raises(Regelfout):
         instellingen.opslaan(naam, CLI)
