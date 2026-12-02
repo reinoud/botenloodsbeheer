@@ -179,6 +179,9 @@ def test_export_weigert_een_stuurteken_in_een_naam_en_het_scherm_slaat_het_niet_
         boten.boot_aanmaken("Zee\tmeeuw", soort("Kajak"), None, None, CLI)
     with pytest.raises(Regelfout, match="zonder stuurtekens"):
         boten.boot_wijzigen(b.id, "Zee\x07meeuw", soort("Kajak"), None, CLI)
+    for naam in ("Zee\u202emeeuw", "Zee\u200fmeeuw", "Zee\u2028meeuw", "Zee\u2029meeuw"):  # #512
+        with pytest.raises(Regelfout, match="zonder stuurtekens"):
+            boten.boot_aanmaken(naam, soort("Kajak"), None, None, CLI)
 
 
 # Rondgang
@@ -234,9 +237,11 @@ def test_upload_bewaart_de_regels_met_uploader_en_een_verlooptijd_van_twee_uur(a
 @pytest.mark.parametrize("data, melding", [
     (bestand("A/1/1;Reiger;Kajak;;;extra"), "Regel 2: 5 kolommen verwacht, 6 gevonden."),
     (bestand("A/1/1;Rei\x07ger;Kajak;;"), "Regel 2: een stuurteken"),
+    (bestand("A/1/1;Rei\u202eger;Kajak;;"), "Regel 2: een stuurteken"),  # #512
+    (bestand("A/1/1;Reiger;Ka\u2028jak;;"), "Regel 2: een stuurteken"),
     (bestand("A/1/1;Reiger;Kajak;;", kop="plaats;boot;bootsoort;eigenaar"), "kolom ontbreekt: lidnummer"),
     (b"plaats,boot\r\nA,B\r\n", "geen puntkomma"),
-], ids=["kolomtelling", "stuurteken", "kolom-ontbreekt", "scheidingsteken"])
+], ids=["kolomtelling", "stuurteken", "bidi", "u2028", "kolom-ontbreekt", "scheidingsteken"])
 def test_een_fout_in_de_opbouw_van_het_bestand_weigert_alles(app, actor, data, melding):
     with pytest.raises(CsvFout) as fout:
         bezetting_csv.uploaden(data, actor)
