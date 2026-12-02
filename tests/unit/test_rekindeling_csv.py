@@ -349,6 +349,7 @@ def test_nul_en_stuurtekens_en_regeleinden_in_een_veld_zijn_een_fout(app):
     ("A;;0;1;Kajak;nee", "verdieping moet een getal van 1 tot en met 5"),
     ("A;;6;1;Kajak;nee", "verdieping moet een getal van 1 tot en met 5"),
     ("A;;x;1;Kajak;nee", "verdieping moet een getal"),
+    ("A;;001;1;Kajak;nee", "verdieping moet een getal"),  # drie cijfers, niet als 1 (#508)
     ("A;;1;13;Kajak;nee", "vak moet een getal van 1 tot en met 12"),
     ("A;;1;-1;Kajak;nee", "vak moet een getal"),
     ("A;;1;١;Kajak;nee", "vak moet een getal"),

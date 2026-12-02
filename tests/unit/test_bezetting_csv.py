@@ -383,6 +383,7 @@ FOUTEN = {
     "plaats-onbekend-vak": ("A/1/9;Reiger;Kajak;;", "Plaats A/1/9 bestaat niet."),
     "plaats-geen-code": ("A11;Reiger;Kajak;;", "Plaats A11 bestaat niet."),
     "plaats-geen-getal": ("A/x/1;Reiger;Kajak;;", "Plaats A/x/1 bestaat niet."),
+    "plaats-drie-cijfers": ("A/001/1;Reiger;Kajak;;", "Plaats A/001/1 bestaat niet."),  # niet als A/1/1 (#508)
     "boot-leeg": ("A/1/1;;Kajak;;", "De naam van de boot ontbreekt of is langer dan 100 tekens."),
     "boot-te-lang": (f"A/1/1;{'x' * 101};Kajak;;", "De naam van de boot ontbreekt of is langer"),
     "bootsoort-leeg": ("A/1/1;Reiger;;;", "De bootsoort ontbreekt."),
