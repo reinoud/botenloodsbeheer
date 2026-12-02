@@ -5,6 +5,7 @@ PUT /api/v1/leden schrijft. Records uit de bron zijn externe invoer en worden hi
 """
 
 import re
+import unicodedata
 from datetime import UTC, date, datetime
 
 from sqlalchemy import func, or_, select, update
@@ -25,7 +26,8 @@ REDENEN = {
 BEWAARJAREN = 5
 LIDNUMMER = re.compile(r"[A-Za-z0-9-]{1,20}")
 NIET_OPSLAANBAAR = re.compile("[\ud800-\udfff]")  # losse surrogaat: geen UTF-8
-STUURTEKEN = re.compile("[\x00-\x1f\x7f-\x9f]")  # Unicode-categorie Cc
+# Stuurtekens, opmaaktekens zoals bidi-tekens, en regel- en alineascheiding (U+2028, U+2029)
+VERVANGEN = {"Cc", "Cf", "Zl", "Zp"}
 # Tekstvelden en hun maximumlengte; langer wordt ingekort.
 TEKST = {"naam": 100}
 DATUMS = ("lid_sinds", "opzegdatum")
@@ -146,10 +148,12 @@ def _tekst(record, veld):
         return None
     # UTF-8 weigert een losse surrogaat: het record telt als ongeldig, geen 500 (#478). Een
     # stuurteken (ook NUL, dat PostgreSQL weigert) wordt een spatie, want het record weigeren
-    # blokkeert de bezettingsexport (#74, #490).
+    # blokkeert de bezettingsexport (#74, #490). Een bidi-teken of U+2028 ook: die maken een naam
+    # misleidend of breken een regel in Excel (#498).
     if not isinstance(waarde, str) or NIET_OPSLAANBAAR.search(waarde):
         raise Ongeldig(TEKST_FOUT)
-    return STUURTEKEN.sub(" ", waarde).strip()[: TEKST[veld]] or None
+    waarde = "".join(" " if unicodedata.category(t) in VERVANGEN else t for t in waarde)
+    return waarde.strip()[: TEKST[veld]] or None
 
 
 def _datum(record, veld):
