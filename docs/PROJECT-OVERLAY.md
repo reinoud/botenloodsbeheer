@@ -2,7 +2,7 @@
 
 **Project:** botenloodsbeheer
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.58
+**Versie overlay:** v0.6.59
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-01
@@ -124,6 +124,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Een audit of onderzoek dat de unittests draait, doet dat in een eigen tijdelijke compose-stack (`docker compose -p audit-<datum> ...`) en ruimt die op; lukt dat niet, dan meldt het agent welke tests niet gedraaid zijn. Een agent in een worktree schrijft zijn terugblik in `werk/terugblik/` van de worktree; de regie neemt hem over (audit 2026-12-01).
 - Een proefbestand in de scratchpad mag blijven staan; de regie ruimt `scratchpad/<agent>/` op na de oplevering. Zo blokkeert een verwijderbevestiging de agent niet (#489).
 - Wordt een shellregel in een worktree als te complex geweigerd (`for`, `&&`, lange `docker compose`), zet hem dan in een script in de scratchpad-submap van het agent (#495).
+- De shell is zsh: zet testbestanden letterlijk in het pytest-commando, niet in een variabele. Een mutantmap in de gedeelde scratchpad draagt de naam van het agent (`sentinel503a`, `regie503a`) en de keten stopt als `mkdir` faalt (#508, #498).
 
 #### Bouw
 
@@ -407,6 +408,8 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Een reviewer die `test_migratie_en_taken.py` naast een ander draait, leidt in zijn kopie van de conftest ook `nieuwe_database('botenloods_migratie')` om naar een eigen naam (#44).
 - Noem bij een configuratiemutant welke tests de productieconfiguratie gebruiken; tests die de vlag zelf zetten, tellen niet als dekking voor die mutant (#489).
 - Verwijst een herreview naar een issue met een restrisico, geef dan de kern van dat issue in één zin mee (#495).
+- Noem in een reviewopdracht over een veld waar het in de database geschreven wordt (zoals `Lid.naam` alleen via `leden.synchroniseer`), zodat de reviewer dat bevestigt in plaats van zoekt (#498).
+- Draait een reviewer naast de volledige suite ook mutanten, dan pas na die suite of met een eigen testdatabase: ze delen de testdatabase (#503).
 
 #### E2E
 
@@ -499,6 +502,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Krijgt een domeinfunctie een nieuw rij-slot of recht, noem dan elke databaserol die die functie aanroept (web, api, taken via `flask seed` en CLI) en elk document met de rechtenlijst van die rol: ADR-007 (`botenloods_taken`), ADR-009, ADR-012, ADR-014 en architectuur §8.2. Die gaan mee in dezelfde commit (#44).
 - Wie een slot op meerdere rijen toevoegt, controleert of elke andere plek die dezelfde tabel vergrendelt dat in dezelfde volgorde doet (`order_by` op id), ook buiten de diff (#495).
 - Een racetest voor een slot op een lid gebruikt een bestaande boot; een nieuwe boot neemt via de FK zelf een slot op het lid en laat de mutant zonder slot overleven (#495).
+- Tel bij sloten op een rij ook een FK-controle (insert of gewijzigde FK-kolom), een DELETE en een UPDATE van een sleutelkolom mee, niet alleen `SELECT ... FOR` (#503).
 
 #### Security en proxy
 
@@ -681,6 +685,7 @@ Nog geen. Format: `/Users/reinoud/Projects/AI/Prompt Pack/00d. Generic Improveme
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.59 | 2026-12-02 | Vier regels: zsh en mutantmap met agentnaam (Algemeen), schrijfplek van een veld en mutanten na de suite (Review), FK, DELETE en sleutelupdate als slot (Migratie en database); uit de terugblikken bij #508, #498 en #503 | Lessen |
 | v0.6.58 | 2026-12-01 | Vier regels: regelsaldo en overgangstak (Bouw), stakeholder bij de terminal tijdens de release-E2E en migratiecontrole vóór het releaseissue (E2E); uit de terugblikken bij #493 en #506 | Lessen |
 | v0.6.57 | 2026-12-01 | Vier regels en één aanvulling: complexe shellregel in een script (Algemeen), restrisico-issue in een herreview (Review), slotvolgorde buiten de diff en racetest met een bestaande boot (Migratie en database), `sys.path` bij een proef (Security en proxy); uit de terugblikken bij #495 en #492 | Lessen |
 | v0.6.56 | 2026-12-01 | Vijf regels: proefbestand in de scratchpad (Algemeen), gewijzigde foutafhandeling en regellengte over de diff (Bouw), configuratiemutant (Review), proef op worktreecode (Security en proxy); uit de terugblikken bij #489 en #494 | Lessen |
