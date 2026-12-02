@@ -2,6 +2,23 @@
 
 Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.com/reinoud/botenloodsbeheer/releases). De nieuwste versie staat bovenaan.
 
+## 2.7.5 (2026-12-02)
+
+Onderhoudsversie (milestone "Restpunten reviews"). Zonder migratie en zonder nieuwe functies.
+
+**Images** (linux/amd64), gescand met trivy vóór de push:
+- `ghcr.io/reinoud/botenloods-app:2.7.5`
+- `ghcr.io/reinoud/botenloods-integratie:2.7.5`
+
+Ook beschikbaar onder de tags `2.7` en `latest`. Bij de release staat per image een SBOM in CycloneDX-formaat: `botenloods-app-2.7.5.cdx.json` en `botenloods-integratie-2.7.5.cdx.json`.
+
+**Opgelost**
+- Onzichtbare tekens in een ledennaam, zoals tekens die de leesrichting omdraaien en U+2028, worden bij de ledenimport een spatie. Eerst konden ze een naam misleidend tonen of een regel in Excel breken (#498).
+- Een ledenimport en het bevestigen van een bezettingsimport op hetzelfde moment kunnen elkaar niet meer vastzetten bij een nieuwe boot (#503).
+
+**Onderhoud**
+- Een test bewaakt dat een plaats als A/001/1 niet als A/1/1 wordt gelezen (#508).
+
 ## 2.7.4 (2026-12-01)
 
 Onderhoudsversie (milestones "Slot op het lid bij de wachtlijst" en "Auditbevindingen 2026-12-01, v2.7.4"). Met migratie 0024 en zonder nieuwe functies.
