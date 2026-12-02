@@ -8,6 +8,7 @@ import re
 import unicodedata
 
 from app.domein import Regelfout
+from app.domein.leden import VERVANGEN
 
 MAX_BYTES = 256 * 1024
 MAX_REGELS = 2000
@@ -100,7 +101,7 @@ def lees(data, kolommen):
                 continue
             if len(rij) != len(kop):
                 meldingen.append(f"Regel {regel}: {len(kop)} kolommen verwacht, {len(rij)} gevonden.")
-            elif any(unicodedata.category(t) == "Cc" for cel in rij for t in cel.strip()):
+            elif any(unicodedata.category(t) in VERVANGEN for cel in rij for t in cel.strip()):
                 meldingen.append(f"Regel {regel}: een stuurteken of regeleinde in een veld "
                                  "is niet toegestaan.")
             else:

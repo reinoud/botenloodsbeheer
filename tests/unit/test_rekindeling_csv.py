@@ -159,7 +159,8 @@ def test_lege_bootsoorten_op_een_bezette_plaats_wordt_geweigerd(app):
 
 def test_stuurteken_in_naam_of_omschrijving_wordt_niet_opgeslagen(app):
     for naam, omschrijving in (("A\x07", ""), ("A", "a\tb"), ("A", "a\x00b"), ("A", "a\x1fb"),
-                            ("A", "a\x7fb"), ("A", "a\x85b"), ("A\x85B", "")):
+                            ("A", "a\x7fb"), ("A", "a\x85b"), ("A\x85B", ""),
+                            ("A\u202e", ""), ("A", "a\u2028b")):  # #512
         with pytest.raises(Regelfout, match="stuurtekens"):
             indeling.rek_aanmaken(naam, omschrijving, {(1, 1)}, CLI)
     rek = indeling.rek_aanmaken("A", "", {(1, 1)}, CLI)
@@ -168,7 +169,8 @@ def test_stuurteken_in_naam_of_omschrijving_wordt_niet_opgeslagen(app):
 
 
 def test_stuurteken_in_een_bootsoortnaam_wordt_niet_opgeslagen(app):
-    for naam in ("Zee\x07kajak", "Zee\tkajak", "Zee\x7fkajak", "Zee\x85kajak"):
+    for naam in ("Zee\x07kajak", "Zee\tkajak", "Zee\x7fkajak", "Zee\x85kajak",
+                 "Zee\u200fkajak", "Zee\u2029kajak"):  # #512
         with pytest.raises(Regelfout, match="stuurtekens"):
             indeling.bootsoort_toevoegen(naam, CLI)
     with pytest.raises(Regelfout, match="stuurtekens"):
@@ -336,10 +338,13 @@ def test_nul_en_stuurtekens_en_regeleinden_in_een_veld_zijn_een_fout(app):
         "A;tab\there;1;3;Kajak;nee",
         "A;;1;4;Ka\x7fjak;nee",  # in bootsoorten: alleen de CSV-lezer kent dit veld als tekst
         "A;;1;5;Ka\x85jak;nee",
-        "A;;1;6;Kajak"))
+        "A;;1;6;Kajak",
+        "A;a\u202eb;1;7;Kajak;nee",  # #512
+        "A;;1;8;Ka\u2028jak;nee"))
     # Een veld met regeleinde telt vanaf de regel waar het begint (regel 3 en 4).
-    assert [r.split(":")[0] for r in regels] == [f"Regel {n}" for n in (2, 3, 5, 6, 7, 8)]
-    assert all("stuurteken" in r for r in regels[:5]) and "6 kolommen verwacht, 5" in regels[5]
+    assert [r.split(":")[0] for r in regels] == [f"Regel {n}" for n in (2, 3, 5, 6, 7, 8, 9, 10)]
+    assert all("stuurteken" in r for r in regels[:5] + regels[6:])
+    assert "6 kolommen verwacht, 5" in regels[5]
 
 
 # Importeren: validatie per regel (ADR-014 §2)

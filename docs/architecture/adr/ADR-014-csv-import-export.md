@@ -2,7 +2,7 @@
 
 **Status:** Voorgesteld
 **Datum:** 2026-11-06
-**Versie:** v0.2.12
+**Versie:** v0.2.13
 **Stories:** issue #157 (rekindeling), issue #158 (bezetting), issue #202 (bootsoort kiezen); backlog BLB-045 (rekindeling) en BLB-048 (bezetting)
 
 ## Context
@@ -26,7 +26,7 @@ Het voorstel uit de issues blijft.
 | Codering | Export UTF-8 met BOM. Import leest UTF-8 met of zonder BOM, anders "sla op als CSV UTF-8". Geen gok naar Windows-1252 |
 | Commentaar | Voor de kopregel een regel waarvan de eerste cel na inlezen met `#` begint. Na de kopregel telt alleen de sleutelkolom (`rek` bij de rekindeling, `plaats` bij de bezetting), waar die ook staat; een omschrijving of bootnaam met `#` vooraan is dus gegevens (#492). Dat werkt ook als Excel de cel tussen aanhalingstekens zet. De lege export heeft uitleg, toegestane bootsoorten, een voorbeeldregel als commentaar en de kopregel |
 | Kolommen | Precies die van de kopregel, volgorde vrij |
-| Grenzen | Hooguit 256 kB (de route leest niet verder) en 2000 regels. Alleen `.csv`, gecontroleerd op inhoud. Veldlengtes als in het model. Een stuurteken of regeleinde in een veld is een fout; reknaam, omschrijving, bootsoort en bootnaam weigeren stuurtekens ook op het scherm, zodat een rondgang altijd slaagt |
+| Grenzen | Hooguit 256 kB (de route leest niet verder) en 2000 regels. Alleen `.csv`, gecontroleerd op inhoud. Veldlengtes als in het model. Een stuurteken, bidi-teken (opmaakteken) of regeleinde, ook U+2028 en U+2029, in een veld is een fout; reknaam, omschrijving, bootsoort en bootnaam weigeren stuurtekens ook op het scherm, zodat een rondgang altijd slaagt |
 | Formules | Een exportcel die begint met `=`, `+`, `-`, `@`, tab of CR krijgt een `'` ervoor; de import haalt precies die `'` weg, zodat een rondgang niets verandert |
 
 Omdat `/` de bootsoorten scheidt, weigert `_soortnaam` voortaan een `/`; een bestaande soort met `/` moet eerst hernoemd worden voor de export. Een reknaam die met `#` begint, is commentaar en dus een fout.
@@ -143,6 +143,7 @@ De standaard geldt tot een besluit.
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.2.13 | 2026-12-02 | Ook bidi- en andere opmaaktekens en U+2028 en U+2029 zijn een fout in een veld en worden op het scherm geweigerd, net als stuurtekens | Issue #512 |
 | v0.2.12 | 2026-12-01 | §3: de oude waarde `overslaan` als eigenaar- of soortkeuze is vervallen en de beschrijving van de keuzes volgt het vakje Regel overslaan (`overslaan-<regel>`); de code leest de oude waarde niet meer | Issue #493, #295 is uitgerold |
 | v0.2.11 | 2026-12-01 | Commentaar na de kopregel alleen in de sleutelkolom; bevestigen vergrendelt de eigenaren van de regels met `FOR KEY SHARE`, na boten en plaatsen | Besluit stakeholder 2026-12-01, issues #492 en #495 |
 | v0.2.10 | 2026-12-01 | Migratie 0024: `UPDATE (id)` op `lid` voor `botenloods_web` en `botenloods_taken`, voor het slot op het lid bij het op de wachtlijst zetten | Besluit stakeholder 2026-12-01, issue #44 |

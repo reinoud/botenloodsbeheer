@@ -35,8 +35,9 @@ OMSCHRIJVING_MAX = 60
 
 
 def _stuurteken(tekst):
-    """De CSV-import weigert stuurtekens in een veld (ADR-014); het scherm slaat ze dus niet op."""
-    return any(unicodedata.category(t) == "Cc" for t in tekst)
+    """De CSV-import weigert stuurtekens, bidi-tekens en U+2028 in een veld (ADR-014, #512); het
+    scherm slaat ze dus niet op."""
+    return any(unicodedata.category(t) in leden.VERVANGEN for t in tekst)
 
 
 def _naam(naam):
