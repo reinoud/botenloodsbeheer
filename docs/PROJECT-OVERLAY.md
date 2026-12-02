@@ -2,7 +2,7 @@
 
 **Project:** botenloodsbeheer
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.60
+**Versie overlay:** v0.6.61
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-02
@@ -126,6 +126,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Wordt een shellregel in een worktree als te complex geweigerd (`for`, `&&`, lange `docker compose`), zet hem dan in een script in de scratchpad-submap van het agent (#495).
 - De shell is zsh: zet testbestanden letterlijk in het pytest-commando, niet in een variabele. Een mutantmap in de gedeelde scratchpad draagt de naam van het agent (`sentinel503a`, `regie503a`) en de keten stopt als `mkdir` faalt (#508, #498).
 - In zsh leest `$p:ro` in een mountpad als modifier `:r`; zet accolades om elke variabele in een `-v`-pad (`${p}:ro`). Bewaar per mutant het uitvoerbestand in de scratchpad en noem het pad in de reviewbrief; een reviewer die tests draait, krijgt een eigen `TEST_DB`-naam mee (#512).
+- Haal issues in een opdracht op met `gh issue view <nr> -R reinoud/botenloodsbeheer --json title,body,comments`. Zeg of een hulpscript van het agent (zoals een leesquery) in de scratchpad mag blijven of naar `werk/` moet; een script dat later nodig is, hoort in `werk/` (#103).
 
 #### Bouw
 
@@ -412,6 +413,8 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Verwijst een herreview naar een issue met een restrisico, geef dan de kern van dat issue in één zin mee (#495).
 - Noem in een reviewopdracht over een veld waar het in de database geschreven wordt (zoals `Lid.naam` alleen via `leden.synchroniseer`), zodat de reviewer dat bevestigt in plaats van zoekt (#498).
 - Draait een reviewer naast de volledige suite ook mutanten, dan pas na die suite of met een eigen testdatabase: ze delen de testdatabase (#503).
+- Zeg in een reviewbrief of al opgeslagen gegevens (bestaande rijen) binnen de review vallen, of alleen nieuwe invoer (#519).
+- Een reviewer draait een test uit `tests/unit` en een eigen test uit zijn scratchpad in twee aparte pytest-aanroepen; `-p tests.unit.conftest` samen met een bestand uit `tests/unit` faalt. Een eigen testdatabase verwijdert hij met `psql -U botenloods -d botenloods` (#519).
 
 #### E2E
 
@@ -687,6 +690,7 @@ Nog geen. Format: `/Users/reinoud/Projects/AI/Prompt Pack/00d. Generic Improveme
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.61 | 2026-12-02 | Drie regels: issues ophalen en hulpscripts in `werk/` (Algemeen), bestaande gegevens in een reviewbrief en aparte pytest-aanroepen voor een reviewer (Review); uit de terugblikken bij #103 en #519 | Lessen |
 | v0.6.60 | 2026-12-02 | Twee regels: zsh-modifier in een mountpad, mutantuitvoer bewaren en eigen `TEST_DB` voor een reviewer (Algemeen), bestaande gegevens bij een nieuwe weigerregel (Bouw); uit de terugblikken bij #512 | Lessen |
 | v0.6.59 | 2026-12-02 | Vier regels: zsh en mutantmap met agentnaam (Algemeen), schrijfplek van een veld en mutanten na de suite (Review), FK, DELETE en sleutelupdate als slot (Migratie en database); uit de terugblikken bij #508, #498 en #503 | Lessen |
 | v0.6.58 | 2026-12-01 | Vier regels: regelsaldo en overgangstak (Bouw), stakeholder bij de terminal tijdens de release-E2E en migratiecontrole vóór het releaseissue (E2E); uit de terugblikken bij #493 en #506 | Lessen |
