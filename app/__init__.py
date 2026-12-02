@@ -2,6 +2,7 @@
 
 import json
 import logging
+import re
 import sys
 
 from flask import Flask, abort, request
@@ -28,7 +29,9 @@ class _Id(IntegerConverter):
 class _JsonLog(logging.Formatter):
     def format(self, record):
         regel = {"tijd": self.formatTime(record), "niveau": record.levelname,
-                 "bron": record.name, "bericht": record.getMessage()}
+                 "bron": record.name,
+                 # Flask logt bij een 500 het pad; de code van een uitnodiging is een geheim (#5, #521).
+                 "bericht": re.sub(r"/uitnodiging/[^/\s]+", "/uitnodiging/...", record.getMessage())}
         if record.exc_info:  # zonder traceback is een 500 in productie niet te herleiden (#137)
             tekst = self.formatException(record.exc_info)
             for detail in _details(record.exc_info[1]):
