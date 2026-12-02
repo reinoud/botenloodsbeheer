@@ -65,6 +65,8 @@ Versie 2.7.4 bevat migratie 0024. Die geeft `botenloods_web` en `botenloods_take
 
 Versie 2.7.5 heeft geen migratie en wijzigt `.env` en `docker-compose.yml` niet. Het image van de app verandert (ledenimport en bezettingsimport); het image van de integratie is opnieuw gebouwd zonder wijziging in `integratie/`. Terug naar 2.7.4 kan zonder downgrade van de database. Een ledennaam met een onzichtbaar teken wordt bij de eerstvolgende ledenimport opgeschoond.
 
+Versie 2.7.6 heeft geen migratie en wijzigt `.env` en `docker-compose.yml` niet. Het image van de app verandert (controle op onzichtbare tekens in namen, log van uitnodigingen); het image van de integratie is opnieuw gebouwd zonder wijziging in `integratie/`. Terug naar 2.7.5 kan zonder downgrade van de database. Een naam die al is opgeslagen met een onzichtbaar teken blijft staan; bij opnieuw opslaan vraagt het scherm om een naam zonder dat teken.
+
 Het vangnet (nieuw in 2.7.0, `vangnet/compose.yml` naast `.env`, zie installatie) is een aparte stack met één dienst, `vangnet`. Het is optioneel en wijzigt `docker-compose.yml` en `.env` niet. De stack van de botenloods herstart het niet: bij een update van de botenloods blijft het vangnet staan en vangt het de verzoeken op terwijl `web` en `api` opstarten. Het image staat op een digest. Een nieuwe digest in het voorbeeld haal je op met `docker compose --env-file .env -f vangnet/compose.yml pull` en `up -d`. Zie [installatie](installatie.md#vangnet).
 
 ## Tokens

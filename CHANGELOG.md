@@ -2,6 +2,21 @@
 
 Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.com/reinoud/botenloodsbeheer/releases). De nieuwste versie staat bovenaan.
 
+## 2.7.6 (2026-12-02)
+
+Onderhoudsversie (milestones "Bidi-tekens in upload" en "Naam vereniging en release v2.7.6"). Zonder migratie en zonder nieuwe functies.
+
+**Images** (linux/amd64), gescand met trivy vóór de push:
+- `ghcr.io/reinoud/botenloods-app:2.7.6`
+- `ghcr.io/reinoud/botenloods-integratie:2.7.6`
+
+Ook beschikbaar onder de tags `2.7` en `latest`. Bij de release staat per image een SBOM in CycloneDX-formaat: `botenloods-app-2.7.6.cdx.json` en `botenloods-integratie-2.7.6.cdx.json`.
+
+**Opgelost**
+- Een upload of het scherm weigert een boot-, rek- of bootsoortnaam met een onzichtbaar teken, zoals een teken dat de leesrichting omdraait of U+2028. Zo'n teken kon een naam misleidend tonen of de export breken (#512).
+- Ook de naam van de vereniging mag zo'n teken niet bevatten (#519).
+- Bij een interne fout op een uitnodigingslink komt de code van de uitnodiging niet meer in de applicatielog (#521).
+
 ## 2.7.5 (2026-12-02)
 
 Onderhoudsversie (milestone "Restpunten reviews"). Zonder migratie en zonder nieuwe functies.

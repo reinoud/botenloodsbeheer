@@ -2,7 +2,7 @@
 
 **Project:** botenloodsbeheer
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.61
+**Versie overlay:** v0.6.62
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-02
@@ -414,7 +414,9 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Noem in een reviewopdracht over een veld waar het in de database geschreven wordt (zoals `Lid.naam` alleen via `leden.synchroniseer`), zodat de reviewer dat bevestigt in plaats van zoekt (#498).
 - Draait een reviewer naast de volledige suite ook mutanten, dan pas na die suite of met een eigen testdatabase: ze delen de testdatabase (#503).
 - Zeg in een reviewbrief of al opgeslagen gegevens (bestaande rijen) binnen de review vallen, of alleen nieuwe invoer (#519).
-- Een reviewer draait een test uit `tests/unit` en een eigen test uit zijn scratchpad in twee aparte pytest-aanroepen; `-p tests.unit.conftest` samen met een bestand uit `tests/unit` faalt. Een eigen testdatabase verwijdert hij met `psql -U botenloods -d botenloods` (#519).
+- Een reviewer draait een test uit `tests/unit` en een eigen test uit zijn scratchpad in twee aparte pytest-aanroepen; `-p tests.unit.conftest` samen met een bestand uit `tests/unit` faalt (#519).
+- Noem in een reviewbrief een bekende rest uit een eerdere herbeoordeling en of die geaccepteerd is, zodat de reviewer hem niet opnieuw weegt (#521).
+- Een reviewer verwijdert zijn testdatabase met `docker compose exec -T db psql -U botenloods -d botenloods -c 'DROP DATABASE IF EXISTS <naam> WITH (FORCE)'` en zet `rm -rf` in de scratchpad niet in hetzelfde commando (#521).
 
 #### E2E
 
@@ -690,6 +692,7 @@ Nog geen. Format: `/Users/reinoud/Projects/AI/Prompt Pack/00d. Generic Improveme
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.62 | 2026-12-02 | Twee regels (Review): bekende rest in een reviewbrief, testdatabase verwijderen; uit de terugblikken bij #521 | Lessen |
 | v0.6.61 | 2026-12-02 | Drie regels: issues ophalen en hulpscripts in `werk/` (Algemeen), bestaande gegevens in een reviewbrief en aparte pytest-aanroepen voor een reviewer (Review); uit de terugblikken bij #103 en #519 | Lessen |
 | v0.6.60 | 2026-12-02 | Twee regels: zsh-modifier in een mountpad, mutantuitvoer bewaren en eigen `TEST_DB` voor een reviewer (Algemeen), bestaande gegevens bij een nieuwe weigerregel (Bouw); uit de terugblikken bij #512 | Lessen |
 | v0.6.59 | 2026-12-02 | Vier regels: zsh en mutantmap met agentnaam (Algemeen), schrijfplek van een veld en mutanten na de suite (Review), FK, DELETE en sleutelupdate als slot (Migratie en database); uit de terugblikken bij #508, #498 en #503 | Lessen |
