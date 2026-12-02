@@ -131,11 +131,14 @@ def test_import_vergrendelt_de_leden_oplopend_op_id(importeer):
 
 @pytest.mark.parametrize("naam, opgeslagen", [
     ("Proef\tnaam", "Proef naam"), ("Proef\x00naam", "Proef naam"), ("Proef\x85naam", "Proef naam"),
-    ("\tProef\n", "Proef"), ("\x00Proef\x01", "Proef"), ("Proef\u2028naam", "Proef\u2028naam"),
-], ids=["tab", "nul", "c1", "aan-de-rand", "vervangen-voor-strip", "regelscheiding-is-geen-Cc"])
+    ("\tProef\n", "Proef"), ("\x00Proef\x01", "Proef"), ("Proef\u2028naam", "Proef naam"), ("Proef\u2029naam", "Proef naam"),
+    ("Proef\u202enaam", "Proef naam"), ("\u200fProef\ufeff", "Proef"), ("Anna de Vries", "Anna de Vries"),
+], ids=["tab", "nul", "c1", "aan-de-rand", "vervangen-voor-strip", "regelscheiding", "alineascheiding",
+        "bidi", "cf-aan-de-rand", "gewone-naam"])
 def test_stuurteken_wordt_een_spatie(importeer, naam, opgeslagen):
     """#74, #490: PostgreSQL weigert NUL in tekst en de bezettingsexport een stuurteken; het record
-    blijft geldig en elk teken uit categorie Cc wordt een spatie, vóór de strip."""
+    blijft geldig en elk teken uit categorie Cc wordt een spatie, vóór de strip. #498: ook Cf (zoals
+    bidi-tekens), U+2028 en U+2029; HTML en /bezetting.csv lezen de naam uit de database."""
     r = importeer([record("1", naam=naam)])
     assert r.status_code == 200 and (r.json["ongeldig"], r.json["nieuw"]) == (0, 1)
     assert alle()["1"].naam == opgeslagen
