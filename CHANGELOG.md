@@ -2,6 +2,22 @@
 
 Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.com/reinoud/botenloodsbeheer/releases). De nieuwste versie staat bovenaan.
 
+## 2.7.7 (2026-12-03)
+
+Onderhoudsversie (milestone "Restrisico's deel 1 en release v2.7.7"). Met migraties 0025 en 0026, zonder nieuwe functies.
+
+**Images** (linux/amd64), gescand met trivy vóór de push:
+- `ghcr.io/reinoud/botenloods-app:2.7.7`
+- `ghcr.io/reinoud/botenloods-integratie:2.7.7`
+
+Ook beschikbaar onder de tags `2.7` en `latest`. Bij de release staat per image een SBOM in CycloneDX-formaat: `botenloods-app-2.7.7.cdx.json` en `botenloods-integratie-2.7.7.cdx.json`.
+
+**Opgelost**
+- Bij een fout buiten Flask komt de code van een uitnodiging niet meer in de foutlog van Gunicorn, en ook geen zoekterm uit een querystring (#528).
+- De nachtelijke opschoning verwijdert bij een opgeschoond oud-lid ook de logregels over dat lid en zijn boten, zodat de bootnaam niet in het log achterblijft (#525).
+- Twee bootsoorten die alleen in hoofdletters verschillen, zijn niet meer mogelijk, ook niet bij twee gelijktijdige verzoeken (migratie 0025, #522).
+- Een passkey-inlog met een al gebruikte challenge wordt geweigerd, ook met een oude kopie van de sessiecookie; een challenge geldt 5 minuten (migratie 0026, #523).
+
 ## 2.7.6 (2026-12-02)
 
 Onderhoudsversie (milestones "Bidi-tekens in upload" en "Naam vereniging en release v2.7.6"). Zonder migratie en zonder nieuwe functies.
