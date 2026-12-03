@@ -2,7 +2,7 @@
 
 **Project:** botenloodsbeheer
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.67
+**Versie overlay:** v0.6.68
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-03
@@ -199,6 +199,9 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Schrijf de uitvoer van elke testrun naar een nieuw bestand met een tijdstempel in de naam. Bij een run in de achtergrond wacht je niet op een melding, maar kijk je naar het uitvoerbestand en naar `docker ps`; bij een subagent komt de melding vaak niet aan. Zet deze regel letterlijk in elke bouwopdracht. Wacht met een until-lus in de voorgrond (timeout 600000 per Bash-aanroep, zo nodig herhalen), niet met Monitor of een achtergrondmelding: een subagent die daarop wacht, valt stil (#192).
 - Draai vóór de bouw de E2E-suite op `main` en noem de bekende rode of wisselvallige tests in de opdracht.
 - Noem in een bouwopdracht het commando voor de unitsuite: `docker compose -f docker-compose.yml -f compose.dev.yml run --rm --no-deps test pytest -q` (dienst `test`). Faalt een E2E-test in de volledige run, herhaal hem dan eerst los met `draai.sh -k`.
+- Wijzigt de bouwer een gedeelde testfixture (conftest, testclient, `hulp.py`), dan draait de bouwer de volledige unitsuite en meldt geslaagd, gefaald en overgeslagen. Noem het versienummer van de volgende release in een opdracht die `bijwerken.md` raakt (#524).
+- Raakt een bouwopdracht naast Python ook `docker-compose.yml` of `compose.*.yml`, dan levert de bouwer ook een mutant op elk van die bestanden, met de test die erop valt; `commando.txt` van een mutantreeks bevat het volledige `docker compose run`-commando met de mount (#524).
+- Een reviewer van code draait `ruff check --no-cache .` in de testcontainer en meldt elke melding als bevinding; bij #533 bleef een BLE001 staan (#524).
 - Controleer of een schermafbeelding van het scherm bestaat voordat de opdracht haar opnieuw laat maken.
 - `schermafbeeldingen.sh` maakt alle afbeeldingen opnieuw. De bouwer zet daarna alles behalve de afbeeldingen van het eigen scherm terug met `git checkout`. `DOC_BREEDTE=390` geldt voor het hele script; een smal scherm controleer je met een eigen meting in de scratchpad (#380).
 - Een E2E-test die een keuzelijst wijzigt en daarna de focus toetst, roept eerst `focus()` aan op het element; `select_option` doet dat niet (#380).
@@ -587,7 +590,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Na de eerste echte release controleert de regie met `docker buildx imagetools inspect` of elke verwachte tag bestaat en hetzelfde digest heeft, en zet de uitkomst in het issue.
 - ZAP in de netwerkruimte van Traefik draait met `-port 8099` (8080 is daar bezet). Bewaar de scripts van een DAST-ronde zonder geheimen in de scratchpad en noem hun pad in het verslag, zodat de volgende ronde kan hertoetsen zonder opnieuw te bouwen.
 - Een DAST-stack draait zonder de mounts van `app/` uit `compose.dev.yml`, of vanuit een eigen worktree van de te testen commit, zodat parallel werk in de werkmap de test niet verandert. Controleer na de eerste minuut van een ingelogde scan in de toegangslog dat de verzoeken ingelogd zijn (200 op een beschermde route), voordat de active scan doorloopt.
-- Draai `tests/proxy/draai.sh` na elke wijziging aan de labels van `api`, aan `compose.api-extern.yml` of aan de eisen aan Traefik; herbouw eerst `botenloods-app` als `app/` gewijzigd is, want het script bouwt niet. Schrijf de uitvoer naar een bestand met tijdstempel en controleer daarna met `docker ps -a` en `docker network ls` dat niets met `proxytest` achterblijft. Een mutant op die labels draai je met `EXTERN_BESTAND=<kopie in de scratchpad>`. Het script draait niet twee keer tegelijk (vaste projectnaam) en toetst het gedrag, niet elke vlag van Traefik: zonder `insecure` of met `forwardedHeaders.trustedIPs` blijft het groen. De tweede ronde toetst het PROXY protocol (`proxyprotocol.trustedips`) op `websecure`, niet op `web`.
+- Draai `tests/proxy/draai.sh` na elke wijziging aan de labels van `api`, aan `compose.api-extern.yml` of aan de eisen aan Traefik; herbouw eerst `botenloods-app` als `app/` gewijzigd is, want het script bouwt niet. Schrijf de uitvoer naar een bestand met tijdstempel en controleer daarna met `docker ps -a` en `docker network ls` dat niets met `proxytest` achterblijft. Een mutant op die labels draai je met `EXTERN_BESTAND=<kopie in de scratchpad>`. Is alleen een commentaar in `app/` nieuwer dan het image, herbouw dan niet: vergelijk de code in het image met `diff -r` en noem het verschil (#524). Het script draait niet twee keer tegelijk (vaste projectnaam) en toetst het gedrag, niet elke vlag van Traefik: zonder `insecure` of met `forwardedHeaders.trustedIPs` blijft het groen. De tweede ronde toetst het PROXY protocol (`proxyprotocol.trustedips`) op `websecure`, niet op `web`.
 - Een proef boven een rate limit van Traefik met TLS stuurt de aanroepen over één keep-alive-verbinding, of controleert dat ze sneller komen dan de grens bijvult; een nieuwe TLS-verbinding per aanroep kost ongeveer 100 ms.
 - Een controle op een eigen teller per adres stuurt vanaf het tweede adres minstens drie aanroepen over één keep-alive-verbinding direct na de 429 van het eerste, en verwacht ze alle drie onder de grens; één aanroep kan een bijgevulde plek van een gedeelde teller krijgen.
 - Beschrijft de documentatie een vertrouwensinstelling (`trustedips`, een whitelist), noem dan in de brief welke voorwaarde aan de andere kant moet gelden (zoals: de load balancer zet op elke verbinding zelf een PROXY-kop), en laat de reviewer toetsen of de documentatie die voorwaarde noemt.
@@ -703,6 +706,7 @@ Nog geen. Format: `/Users/reinoud/Projects/AI/Prompt Pack/00d. Generic Improveme
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.68 | 2026-12-03 | Drie regels (bouw, review): volledige suite door de bouwer bij een gedeelde fixture, versienummer meegeven; mutant op elk gewijzigd compose-bestand; ruff in elke codereview; uit de terugblikken van bedrock en sentinel bij #524 | Lessen |
 | v0.6.67 | 2026-12-03 | Eén regel (review): eigen proef met `-p tests.unit.conftest` los van bestanden uit `tests/unit/` draaien; uit de terugblik van aegis bij #533 | Lessen |
 | v0.6.66 | 2026-12-03 | Eén regel (review): per mutant van de regie de gemuteerde bestanden en falende tests in de reviewbrief; uit de terugblik van sentinel bij #540 | Lessen |
 | v0.6.65 | 2026-12-03 | Eén regel (E2E): backup vlak vóór `up` opnieuw controleren, poll van de integratie in het api-log als bewijs; uit de terugblik van pipeline bij #544 | Lessen |
