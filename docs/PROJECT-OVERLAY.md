@@ -2,7 +2,7 @@
 
 **Project:** botenloodsbeheer
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.65
+**Versie overlay:** v0.6.66
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-03
@@ -126,6 +126,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Wordt een shellregel in een worktree als te complex geweigerd (`for`, `&&`, lange `docker compose`), zet hem dan in een script in de scratchpad-submap van het agent (#495).
 - De shell is zsh: zet testbestanden letterlijk in het pytest-commando, niet in een variabele. Een mutantmap in de gedeelde scratchpad draagt de naam van het agent (`sentinel503a`, `regie503a`) en de keten stopt als `mkdir` faalt (#508, #498).
 - In zsh leest `$p:ro` in een mountpad als modifier `:r`; zet accolades om elke variabele in een `-v`-pad (`${p}:ro`). Bewaar per mutant het uitvoerbestand in de scratchpad en noem het pad in de reviewbrief; een reviewer die tests draait, krijgt een eigen `TEST_DB`-naam mee (#512).
+- Noem in een reviewbrief per mutant van de regie welke bestanden gemuteerd zijn en welke tests faalden, zodat de reviewer de dekking per module ziet (#540).
 - Haal issues in een opdracht op met `gh issue view <nr> -R reinoud/botenloodsbeheer --json title,body,comments`. Zeg of een hulpscript van het agent (zoals een leesquery) in de scratchpad mag blijven of naar `werk/` moet; een script dat later nodig is, hoort in `werk/` (#103).
 - De regie zet een merge en het opruimen van de branch in aparte commando's en ruimt pas op als `gh pr view <nr> --json state` MERGED geeft; een keten met `;` liep na een mislukte merge door en verwijderde een ongemergde branch. Een controle in python3 die faalt, stopt de volgende shellregels niet: koppel ze met `&&` (#522).
 
@@ -701,6 +702,7 @@ Nog geen. Format: `/Users/reinoud/Projects/AI/Prompt Pack/00d. Generic Improveme
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.66 | 2026-12-03 | Eén regel (review): per mutant van de regie de gemuteerde bestanden en falende tests in de reviewbrief; uit de terugblik van sentinel bij #540 | Lessen |
 | v0.6.65 | 2026-12-03 | Eén regel (E2E): backup vlak vóór `up` opnieuw controleren, poll van de integratie in het api-log als bewijs; uit de terugblik van pipeline bij #544 | Lessen |
 | v0.6.64 | 2026-12-03 | Zeven regels (Algemeen, Review, Migratie en database): merge en opruimen apart, groene suite op main in de reviewbrief, mutanten en extra tests mounten, proef in Gunicorn, wegwerpdatabase bij securityreview, lint in de testcontainer, volledige suite bij een nieuwe index; uit de terugblikken bij #522, #523, #525, #528 en #539 | Lessen |
 | v0.6.63 | 2026-12-03 | Eén regel (E2E): versies van `botenloods-e2e` controleren met `pip freeze` vóór een release-E2E; uit de terugblik van pipeline bij #530 | Lessen |

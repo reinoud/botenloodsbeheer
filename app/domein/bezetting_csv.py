@@ -211,13 +211,8 @@ def _plaats_zoeken(code, rekken, plaatsen):
 
 
 def _soort_zoeken(naam, soorten):
-    """Precies zoals de applicatie hem schrijft, of zonder verschil in hoofdletters als dat maar
-    één soort geeft (zoals bij de rekindeling)."""
-    exact = [s for s in soorten if s.naam == naam]
-    if exact:
-        return exact[0]
-    gevonden = [s for s in soorten if s.naam.lower() == naam.lower()]
-    return gevonden[0] if len(gevonden) == 1 else None
+    """Zonder verschil in hoofdletters; uniek op lower(naam) sinds migratie 0025 (#522, #540)."""
+    return next((s for s in soorten if s.naam.lower() == naam.lower()), None)
 
 
 def _rekken_en_plaatsen(opties):
@@ -308,8 +303,7 @@ def _beoordeel_regel(u, w):
     else:
         u.soort = _soort_zoeken(t["bootsoort"], w.soorten)
         u.soortlijst = u.soort is None
-        fout = (f"De bootsoort {csvbestand.kort(t['bootsoort'])} bestaat niet of is dubbelzinnig, "
-                "kies hem in de lijst.")
+        fout = (f"De bootsoort {csvbestand.kort(t['bootsoort'])} bestaat niet, kies hem in de lijst.")
     if u.soort is None:
         _eigenaar(u, w)  # ook de eigenaar beoordelen: beide keuzes kunnen nodig zijn (#202)
         u.eigenaar_open = u.lid is None and not u.club and not u.onbekend

@@ -391,7 +391,7 @@ FOUTEN = {
     "boot-leeg": ("A/1/1;;Kajak;;", "De naam van de boot ontbreekt of is langer dan 100 tekens."),
     "boot-te-lang": (f"A/1/1;{'x' * 101};Kajak;;", "De naam van de boot ontbreekt of is langer"),
     "bootsoort-leeg": ("A/1/1;Reiger;;;", "De bootsoort ontbreekt."),
-    "bootsoort-onbekend": ("A/1/1;Reiger;Zeilboot;;", "De bootsoort Zeilboot bestaat niet of is dubbelzinnig"),
+    "bootsoort-onbekend": ("A/1/1;Reiger;Zeilboot;;", "De bootsoort Zeilboot bestaat niet"),
     "eigenaar-te-lang": (f"A/1/1;Reiger;Kajak;{'x' * 101};", "De eigenaar is langer dan 100 tekens."),
     "lidnummer-ongeldig": ("A/1/1;Reiger;Kajak;;<b>x</b>", "Het lidnummer is ongeldig."),
     "lidnummer-te-lang": (f"A/1/1;Reiger;Kajak;;{'1' * 21}", "Het lidnummer is ongeldig."),
@@ -1131,7 +1131,7 @@ def test_een_regel_met_een_onbekende_soort_en_een_onbekende_eigenaar_vraagt_twee
     plaats("A/1/1")
     u = beoordeling(bestand("A/1/1;Reiger;Kayak;S. de Vrees;"), actor)[2]
     assert u.uitkomst == "fout" and u.soortlijst and u.eigenaar_open
-    assert u.melding == ("De bootsoort Kayak bestaat niet of is dubbelzinnig, kies hem in de lijst. "
+    assert u.melding == ("De bootsoort Kayak bestaat niet, kies hem in de lijst. "
                          "Geen lid gevonden, of meer dan één. Kies een lid of de vereniging.")
     bezetting_csv.koppelen(soortkeuze(2, "Kajak"), actor)  # alleen de soort: de eigenaar blokkeert nog
     u = bezetting_csv.overzicht()["uitkomsten"][0]
@@ -1173,7 +1173,7 @@ def test_een_regel_met_een_onbekende_soort_en_een_leeg_eigenaar_vraagt_een_keuze
     plaats("A/1/1")
     u = beoordeling(bestand("A/1/1;Reiger;Kayak;;"), actor)[2]  # leeg is eigenaar onbekend (#204)
     assert u.soortlijst and not u.eigenaar_open and u.onbekend
-    assert u.melding == "De bootsoort Kayak bestaat niet of is dubbelzinnig, kies hem in de lijst."
+    assert u.melding == "De bootsoort Kayak bestaat niet, kies hem in de lijst."
     bezetting_csv.annuleren(actor)
     u = beoordeling(bestand("A/1/1;Reiger;Kayak;;1001"), actor)[2]  # de eigenaar is wel te koppelen
     assert u.soortlijst and not u.eigenaar_open and u.lid.lidnummer == "1001"
