@@ -81,7 +81,7 @@ def laad():
     except ValueError:
         raise ConfigFout("KOPPELNET moet een reeks zijn zoals 10.203.0.0/24") from None
 
-    totp_sleutel = secret_key = None
+    totp_sleutel = secret_key = api_proxy_geheim = None
     if dienst == "web":
         totp_sleutel = _verplicht("TOTP_SLEUTEL")
         try:
@@ -92,6 +92,11 @@ def laad():
         secret_key = _verplicht("SECRET_KEY")
         if len(secret_key) < 32:
             raise ConfigFout("SECRET_KEY moet minstens 32 tekens lang zijn")
+    elif dienst == "api":
+        # De kop die Traefik zet; web en worker lezen hem niet (#524).
+        api_proxy_geheim = _verplicht("API_PROXY_GEHEIM")
+        if len(api_proxy_geheim) < 32:
+            raise ConfigFout("API_PROXY_GEHEIM moet minstens 32 tekens lang zijn")
 
     return {
         "APP_OMGEVING": omgeving,
@@ -99,6 +104,7 @@ def laad():
         "API_INGESCHAKELD": _schakelaar("API_INGESCHAKELD", "true"),
         "KOPPELNET": koppelnet,
         "SECRET_KEY": secret_key,
+        "API_PROXY_GEHEIM": api_proxy_geheim,
         "SQLALCHEMY_DATABASE_URI": _verplicht("DATABASE_URL"),
         # Geen parameters in een SQL-fout: die komt met traceback in de log (#137) en bevat
         # anders persoonsgegevens. De DETAIL van PostgreSQL haalt _JsonLog weg.

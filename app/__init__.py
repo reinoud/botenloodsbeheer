@@ -67,6 +67,21 @@ def create_app(overrides=None):
     # Traefik is de enige vertrouwde proxy en overschrijft X-Forwarded-For (ADR-013).
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=app.config["PROXY_HOPS"], x_proto=1)
 
+    if app.config["DIENST"] == "api":
+        from app.domein import tokens
+
+        @app.before_request
+        def alleen_via_traefik():
+            # Containers op achterkant en voorkant bereiken api ook zonder Traefik; alleen Traefik
+            # kent het geheim (#524, ADR-013). De healthcheck van Docker komt zonder kop.
+            if request.path.startswith("/health/"):
+                return
+            try:
+                tokens.controleer_proxy(request.headers.get("X-Botenloods-Proxy"),
+                                        request.remote_addr, request.path)
+            except tokens.Geweigerd:
+                abort(404)
+
     @app.before_request
     def gecodeerd_pad_weigeren():
         # Traefik kiest de router op het gecodeerde pad (%2F blijft staan), Werkzeug decodeert het.

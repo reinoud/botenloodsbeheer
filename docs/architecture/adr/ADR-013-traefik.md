@@ -2,7 +2,7 @@
 
 **Status:** Besloten door Foundation (besluit stakeholder 2026-10-31, issue #29)
 **Datum:** 2026-10-31
-**Versie:** v1.5.4
+**Versie:** v1.6.0
 **Raakt:** ADR-001, ADR-002, ADR-005, ADR-008, ADR-009, ADR-010, ADR-012
 
 ## Context
@@ -40,6 +40,7 @@ Systeembeheerders draaien de applicatie naast andere diensten achter één Traef
 | Interne server op 8081 (ADR-012) | Entrypoint `intern` op 8081, niet gepubliceerd; router `ClientIP(KOPPELNET) && PathPrefix(/api/v1/)` alleen op `intern` | Vanaf `koppeling` 200 op `/api/v1/ik`; vanaf een ander netwerk van Traefik 404; poort 8081 van buiten dicht |
 | `X-Forwarded-For` overschrijven | Traefik vertrouwt geen binnenkomende `X-Forwarded-*` zonder `trustedIPs`; `PROXY_HOPS=1` blijft | Aanroep met `X-Forwarded-For: 10.203.0.99`, en ook met `X_Forwarded_For`, `X-Real-Ip` en `Forwarded`: het log van de API toont het eigen adres; een token met alleen dat adres op de whitelist krijgt 403 |
 | Logformaat `zonder_code`, geen codes en zoektermen (#5, #14) | Applicatie: Gunicorn schrijft de toegangslog met een eigen loggerklasse, in hetzelfde formaat, pad zonder querystring, `/uitnodiging/...` gemaskeerd op elke plek in het pad, ook na `//` of `/a/../` en in een absolute URI (#533), en in de foutlog van Gunicorn (#528), een pad met procentcodering tot het eerste `%` (#72), de eigen healthcheck niet. Traefik: `observability.accesslogs=false` op elke router | Per verzoek precies één regel in de log van `web` of `api`; na een zoekopdracht en een uitnodiging staan zoekterm en code nergens, ook niet in de log van Traefik |
+| Alleen Traefik bereikt `api` (#524, restrisico #20) | Middleware `proxykop` (`headers.customrequestheaders.X-Botenloods-Proxy=${API_PROXY_GEHEIM}`) als eerste op elke router naar `api`: `-api` en `-api-extern`. Traefik overschrijft een kop die de client meestuurt. De applicatie (alleen `DIENST=api`) vergelijkt met `hmac.compare_digest` vóór de tokencontrole; zonder of met een foute kop geeft zij 404 (JSON `Onbekend pad.`, niet de tekst van Traefik) en een logregel `api.geweigerd` met reden `zonder_proxy`, zonder de waarde van de kop. Uitgezonderd zijn de paden onder `/health/`, voor de healthcheck van Docker op `127.0.0.1` | Vanaf `web` of een andere container op `achterkant` of `voorkant`: `http://api:8000/api/v1/ik` geeft 404 van de applicatie; via Traefik (intern en extern) 200 of 401 van de applicatie, ook met een meegestuurde `X-Botenloods-Proxy`; zonder de middleware op een router 404 (`tests/proxy/draai.sh`) |
 | Health zonder rate limit (ADR-010) | `/health/*` via de algemene router van `web`, zonder `ratelimit`; Traefik stuurt alleen naar gezonde containers | 100 keer `/health/live` zonder 429; een gestopte of startende `web` geeft 404 (besluit stakeholder 2026-10-31) |
 
 **API van buiten (BLB-042).** `compose.api-extern.yml` voegt alleen labels toe aan `api`, dat al op `voorkant` staat. Zonder het bestand blijft de proef "`https://DOMEIN/api/v1/ik` geeft 404" gelden.
@@ -47,13 +48,13 @@ Systeembeheerders draaien de applicatie naast andere diensten achter één Traef
 | Onderdeel | Waarde |
 |-----------|--------|
 | Router `${INSTALLATIE}-api-extern` | `Host(DOMEIN) && PathPrefix(/api/v1/)` op `websecure`, `tls=true` met `TRAEFIK_CERTRESOLVER`, `priority` 2000, `observability.accesslogs=false` |
-| Middlewares, in deze volgorde | `nosniff`, `externtoegang`, `tokenrem`, `iprem`, `3mb` |
+| Middlewares, in deze volgorde | `proxykop`, `nosniff`, `externtoegang`, `tokenrem`, `iprem`, `3mb` |
 | `externtoegang` | `ipallowlist.sourcerange=${API_EXTERN_BRONNEN:?}`, zonder `ipStrategy`, dus op het verbindingsadres |
 | `API_EXTERN_BRONNEN` | Nieuw, verplicht met dit bestand, CIDR-reeksen met komma's; alleen compose leest hem |
 
 De whitelist werkt in twee lagen. Traefik laat alleen adressen uit `API_EXTERN_BRONNEN` door en geeft anders 403, zonder regel in het log van de applicatie. Daarna toetst de applicatie de whitelist van het token op het adres dat Traefik vaststelt; de eisen aan de gedeelde Traefik gelden ook voor `websecure`, dus een meegestuurde kop telt niet. De eerste laag begrenst een persoonlijk token met een lege whitelist, en laat de installatie bewust kiezen hoe ver de API naar buiten gaat; `0.0.0.0/0,::/0` is zo'n keuze.
 
-De rate limit gebruikt dezelfde middlewares als `intern`, dus dezelfde grenzen. Traefik houdt per router een eigen teller (Probable): een token op beide entrypoints krijgt per entrypoint 60 per minuut. Verkeer van buiten loopt altijd via Traefik; de route over `achterkant` blijft, dus #20 blijft open.
+De rate limit gebruikt dezelfde middlewares als `intern`, dus dezelfde grenzen. Traefik houdt per router een eigen teller (Probable): een token op beide entrypoints krijgt per entrypoint 60 per minuut. Verkeer van buiten loopt altijd via Traefik; een container op `achterkant` of `voorkant` die Traefik overslaat, krijgt 404 (`proxykop`, #524).
 
 Proeven met een losse Traefik: zonder het bestand 404; met het bestand 200 vanaf een adres in `API_EXTERN_BRONNEN` en in de whitelist van het token; 403 vanaf een adres buiten `API_EXTERN_BRONNEN`; 401 vanaf een adres binnen de bronnen maar buiten de tokenwhitelist, ook met `X-Forwarded-For` op een adres in die whitelist; 429 na 11 aanroepen in een seconde; compose start niet zonder `API_EXTERN_BRONNEN`. Forge schrijft `documentatie/beheer/api-van-buiten.md`.
 
@@ -106,7 +107,7 @@ Proef (losse Traefik v3.7.17, herhaald op v3.7.18 met dezelfde uitkomst; Gunicor
 - Een 429 van Traefik heeft de tekst `Too Many Requests` met `Retry-After`, zonder `Content-Type`. `TeVeel` in `app/api/openapi.yaml` noemt daarom geen mediatype. De integratiecontainer leest alleen de status.
 - Traefik geeft elke waarde van `Authorization` een eigen teller, ook headers die geen token zijn. Verzoeken zonder header delen één teller. De grens per IP blijft eronder.
 - Een 429 van Traefik en een 413 boven 3 MB komen in geen enkele toegangslog (architectuur §10.2, vraag 7).
-- #14 verdwijnt met de bouw: de querystring komt nooit in de log. #26 vervalt: er is geen foutlog van Nginx meer. #5 blijft open voor de foutlog van Flask. #20 blijft open: `web`, `worker` en `migrate` bereiken `api` nog via `achterkant`.
+- #14 verdwijnt met de bouw: de querystring komt nooit in de log. #26 vervalt: er is geen foutlog van Nginx meer. #5 blijft open voor de foutlog van Flask. #20 is met #524 opgelost: `web`, `worker` en `migrate` bereiken `api` nog wel via `achterkant`, maar zonder het geheim geeft `api` 404. Het geheim staat alleen in de omgeving van `api` en in de labels van `api` (de gedeelde Traefik leest ze); wie de omgeving of de labels van die container kan lezen (root op de host, of de Docker-socket zonder socketproxy met leesrechten), kent het geheim. Ook het dashboard of de API van de gedeelde Traefik toont de waarde van de middleware; zet die niet open (review aegis, #524). Het adres in een regel `api.geweigerd` met reden `zonder_proxy` kiest de aanroeper zelf via `X-Forwarded-For` (#549). Een container die `api` rechtstreeks aanroept, kan per verzoek een regel `api.geweigerd` laten schrijven zonder rate limit van Traefik; dat kon al met een onbekend token en blijft een restrisico voor een overgenomen interne container.
 - De gedeelde Traefik leest de Docker-socket en heeft daarmee de rechten van root op de host. Dat is beheer van de host; de beheerdocumentatie raadt een socketproxy met leesrechten aan.
 - Na een herstart van `web` of `api` is geen herstart van de proxy meer nodig.
 - De middleware `25mb` buffert een upload op `/boten` en `/instellingen/logo` tot 25 MB in het geheugen van de gedeelde Traefik, ook zonder inlog. In het slechtste geval houdt elke open verbinding 25 MB vast zolang de upload duurt; de rate limit begrenst het aantal verzoeken, niet het aantal open verbindingen. Voor deze installatie aanvaardbaar; een lager geheugendeel vraagt een schrijfbare tijdelijke map in de gedeelde Traefik (review Aegis bij #190).
@@ -115,6 +116,7 @@ Proef (losse Traefik v3.7.17, herhaald op v3.7.18 met dezelfde uitkomst; Gunicor
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v1.6.0 | 2026-12-03 | `api` eist de kop `X-Botenloods-Proxy` die Traefik zet (middleware `proxykop`, geheim `API_PROXY_GEHEIM`); 404 en `api.geweigerd` zonder die kop, `/health/` uitgezonderd; restrisico #20 opgelost | Besluit stakeholder 2026-12-03, issue #524 |
 | v1.5.4 | 2026-11-28 | Verwijzing naar `tests/proxy/padproeven.sh`, dat de padproeven herhaalt | Issue #454 |
 | v1.5.3 | 2026-11-27 | Versie van de proef: Traefik v3.7.18; padproeven herhaald met dezelfde uitkomst | Issue #447 |
 | v1.5.2 | 2026-11-23 | Na een 404 van Traefik probeert de integratiecontainer het elke minuut opnieuw, hooguit vijf keer | Issue #372 |

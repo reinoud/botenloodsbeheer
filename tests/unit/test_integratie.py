@@ -707,7 +707,8 @@ def test_api_van_buiten_alleen_met_compose_api_extern():
     assert labels[f"{router}.priority"] == "2000" and labels[f"{router}.tls"] == "true"
     assert labels[f"{router}.observability.accesslogs"] == "false"
     assert labels[f"{router}.middlewares"].split(",") == [
-        f"{i}-nosniff", f"{i}-externtoegang", f"{i}-tokenrem", f"{i}-iprem", f"{i}-3mb"]
+        f"{i}-proxykop", f"{i}-nosniff", f"{i}-externtoegang", f"{i}-tokenrem", f"{i}-iprem",
+        f"{i}-3mb"]
     bronnen = labels[f"traefik.http.middlewares.{i}-externtoegang.ipallowlist.sourcerange"]
     assert bronnen.startswith("${API_EXTERN_BRONNEN:?")
     assert not [k for k in labels if "ipstrategy" in k.lower()]  # het verbindingsadres telt
@@ -752,3 +753,21 @@ def test_vangnet_neemt_geen_route_van_de_app_over():
     for naam, r in app.items():
         assert int(r.get("priority", len(r["rule"]))) > 1, naam
 
+
+def test_traefik_zet_het_geheim_op_beide_routers_naar_api_en_alleen_api_kent_het():
+    """#524: de middleware proxykop zet X-Botenloods-Proxy (en overschrijft een meegestuurde
+    kop); beide routers naar api gebruiken hem als eerste; geen andere dienst krijgt het geheim."""
+    extern = yaml.safe_load((ROOT / "compose.api-extern.yml").read_text())["services"]["api"]
+    labels = dict(r.split("=", 1) for r in DIENSTEN["api"]["labels"] + extern["labels"])
+    p = "${INSTALLATIE:-botenloods}"
+    assert labels[f"traefik.http.middlewares.{p}-proxykop.headers.customrequestheaders"
+                  ".X-Botenloods-Proxy"] == "${API_PROXY_GEHEIM}"
+    routers = {k.split(".")[3] for k in labels if k.startswith("traefik.http.routers.")}
+    assert routers == {f"{p}-api", f"{p}-api-extern"}
+    for router in routers:
+        assert labels[f"traefik.http.routers.{router}.middlewares"].split(",")[0] == f"{p}-proxykop"
+    assert DIENSTEN["api"]["environment"]["API_PROXY_GEHEIM"].startswith("${API_PROXY_GEHEIM:?")
+    assert "API_PROXY_GEHEIM" not in COMPOSE["x-omgeving"]
+    for naam in ("web", "worker", "migrate", "integratie"):
+        assert "API_PROXY_GEHEIM" not in DIENSTEN[naam].get("environment", {}), naam
+    assert "API_PROXY_GEHEIM=" in (ROOT / ".env.example").read_text()

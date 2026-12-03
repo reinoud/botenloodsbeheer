@@ -10,7 +10,10 @@
 # gewijzigd), postgres:17 en traefik:v3.7.18 op de digest uit de compose-bestanden; laat ze staan.
 # Eigen compose-project botenloods-proxytest, INSTALLATIE=proxytest en eigen subnetten
 # 10.213.53-55.0/24; raakt de dev-stack niet. Ruimt containers, volume en netwerken altijd op.
-# EXTERN_BESTAND kiest een ander bestand dan compose.api-extern.yml (voor een mutant).
+# EXTERN_BESTAND kiest een ander bestand dan compose.api-extern.yml, BASIS_BESTAND een ander dan
+# docker-compose.yml (voor een mutant; naast docker-compose.yml, vanwege de relatieve paden).
+# #524: api weigert met 404 wat de kop X-Botenloods-Proxy niet heeft; Traefik zet hem op beide
+# routers en overschrijft een kop van de client. Elke 200 en 401 hieronder bewijst dat de kop komt.
 # Tweede ronde (issue #54): dezelfde Traefik met proxyprotocol.trustedips op websecure; een client
 # speelt load balancer en stuurt het clientadres in een PROXY v1-kop vóór de TLS.
 set -euo pipefail
@@ -25,6 +28,7 @@ export INSTALLATIE=proxytest DOMEIN=proxytest.invalid BASIS_URL=https://proxytes
   APP_OMGEVING=productie TRAEFIK_CERTRESOLVER=proef KOPPELNET=10.213.55.0/24 \
   POSTGRES_PASSWORD=proef DB_WEB_WACHTWOORD=proef DB_API_WACHTWOORD=proef \
   DB_TAKEN_WACHTWOORD=proef SECRET_KEY=proef-proef-proef-proef-proef-proef \
+  API_PROXY_GEHEIM=proef-proef-proef-proef-proef-proef \
   TOTP_SLEUTEL=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
   PROEF_TRAEFIK_KOPPELING=10.213.55.2 PROEF_TRAEFIK_KLANT=10.213.53.2 \
   API_EXTERN_BRONNEN=10.213.53.0/27
@@ -36,7 +40,7 @@ koppel2=10.213.55.11      # tweede adres op koppeling, voor de eigen teller in i
 lb=10.213.53.30           # load balancer in de tweede ronde; in de bronnen, niet in de tokenwhitelist
 rem=10.213.53.21          # clientadres voor de proef op iprem in de tweede ronde
 
-c=(docker compose -p botenloods-proxytest --env-file /dev/null -f docker-compose.yml
+c=(docker compose -p botenloods-proxytest --env-file /dev/null -f "${BASIS_BESTAND:-docker-compose.yml}"
    -f tests/proxy/compose.traefik.yml)
 netwerken=("$INSTALLATIE"_voorkant "$INSTALLATIE"_koppeling "$INSTALLATIE"_klant)
 stack_weg() {
@@ -106,6 +110,9 @@ done
 # WACHT=1: de eerste aanroep wacht tot Traefik de router kent.
 WACHT=1 controle "200 vanaf een adres in de bronnen en in de tokenwhitelist" \
   buiten "$toegestaan" "$token_a" 200
+# Een kop van de client vervangt het geheim niet: Traefik overschrijft hem, dus 200 van de applicatie.
+controle "200 ondanks een vervalste of lege kop X-Botenloods-Proxy van de client" \
+  buiten "$toegestaan" "$token_a" 200 "X-Botenloods-Proxy: vervalst" "x-botenloods-proxy:"
 controle "401 buiten de tokenwhitelist, ook met vervalste koppen" \
   buiten "$bron" "$token_a" 401 - "X-Forwarded-For: $toegestaan" "X_Forwarded_For: $toegestaan" \
   "X-Real-Ip: $toegestaan" "Forwarded: for=$toegestaan"
@@ -125,6 +132,8 @@ echo "== api opnieuw zonder $extern"
 "${c[@]}" up -d --wait --no-build --quiet-pull api 2>"$fout" || { cat "$fout" >&2; exit 1; }
 # Eerst intern via koppeling: de 401 van de applicatie toont dat Traefik api weer kent.
 WACHT=1 controle "intern bereikt api (positieve controle voor de 404)" intern "$koppel" "" 401
+controle "intern: 401 van de applicatie ondanks een vervalste kop X-Botenloods-Proxy" \
+  intern "$koppel" "" 401 "X-Botenloods-Proxy: vervalst"
 controle "404 op websecure zonder $extern" buiten "$toegestaan" "$token_a" 404
 
 # Tweede ronde. Traefik krijgt een nieuwe container, dus elke teller begint leeg.

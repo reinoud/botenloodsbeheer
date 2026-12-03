@@ -2,7 +2,7 @@
 
 **Status:** Aanvaard, 2026-10-30 (API-schakelaar: besluit van de stakeholder, architectuur §9, besluit 5); herzien 2026-10-31 (logo en integratiecontainer)
 **Datum:** 2026-10-30
-**Versie:** v1.5.1
+**Versie:** v1.6.0
 **Stories:** BLB-007, BLB-009, BLB-027, BLB-028, BLB-029
 
 ## Context
@@ -25,6 +25,7 @@ De vuistregel: wat de installatie technisch laat werken of een geheim is, staat 
 | `WEBAUTHN_RP_ID` | Omgeving | Host uit `BASIS_URL` | Hoort bij de domeinnaam (ADR-001) |
 | `DIENST` | Omgeving | `web` | `worker` of `api` in die containers; die hebben dan geen `SECRET_KEY` en `TOTP_SLEUTEL` nodig (slice 1b, ADR-012) |
 | `APP_OMGEVING` | Omgeving | `productie` | `productie`, `ontwikkeling` of `test`, anders start de applicatie niet; seed en debug alleen buiten productie |
+| `API_PROXY_GEHEIM` | Omgeving, alleen van `api` (niet in de gedeelde omgeving van compose) | Geen; `api` start niet zonder, compose ook niet | Geheim, minstens 32 tekens (zoals `SECRET_KEY`), anders `ConfigFout`; `web` en `worker` lezen het niet. Traefik zet het als kop `X-Botenloods-Proxy` (middleware `proxykop`), `api` weigert met 404 wat de kop niet heeft (#524, ADR-013). Maken met `python3 -c 'import secrets;print(secrets.token_urlsafe(32))'` |
 | `PROXY_HOPS` | Omgeving | 1 | Geheel getal van 0 of hoger, anders start de applicatie niet; bepaalt het vertrouwde clientadres (ADR-005) |
 | `LEDENBRON`, `LEDENBRON_STUB_BESTAND`, `EBOEKHOUDEN_USERNAME`, `EBOEKHOUDEN_CODE1`, `EBOEKHOUDEN_CODE2` en `BOOTAANTALLEN_SCHRIJVEN` (`aan` of `uit`, standaard `uit`) | Omgeving van `integratie` | Leeg | Techniek en geheim (ADR-004); de applicatie kent ze niet |
 | `API_URL`, `API_TOKEN_FILE`, `SYNC_TIJDSTIP` | Omgeving van `integratie` | `http://traefik:8081/api/v1` (instelbaar), `/run/secrets/api_token`, 03:00 | ADR-012, ADR-013 |
@@ -61,6 +62,7 @@ Instellingen in de applicatie leest de basistemplate per verzoek uit de database
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v1.6.0 | 2026-12-03 | `API_PROXY_GEHEIM` voor de dienst `api` | Besluit stakeholder 2026-12-03, issue #524 |
 | v1.5.1 | 2026-12-01 | Rechten op `lid`: `UPDATE (id)` voor `web` en `worker` voor een rij-slot | Issue #44, migratie 0024 |
 | v1.5.0 | 2026-11-08 | `LOGO_BESTAND` vervalt; het logo staat in de applicatie (tabel `afbeelding`) en wijzigen geeft een logregel | Besluit stakeholder 2026-11-08, issue #186 (ADR-008) |
 | v1.4.0 | 2026-11-06 | Primaire en secundaire kleur vervallen; migratie 0015 verwijdert de rijen `kleur_primair` en `kleur_secundair` uit `instelling` | Besluit stakeholder 2026-11-06, issue #150 |
