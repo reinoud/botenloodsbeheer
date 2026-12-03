@@ -51,3 +51,18 @@ def test_zonder_accesslog_geen_regels(capsys):
     Toegangslog(Config()).access(SimpleNamespace(status="200 OK", sent=1), None, environ,
                                  timedelta(0))
     assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize("uri", ["/uitnodiging/GEHEIMECODE", "/uitnodiging/GEHEIMECODE/wachtwoord",
+                                 "/uit%6Eodiging/GEHEIMECODE", "/zoeken?q=GEHEIM"])
+def test_foutlog_zonder_code(capsys, uri):
+    """Bij een fout buiten Flask logt Gunicorn het pad in gunicorn.error (#528)."""
+    logger = Toegangslog(Config())
+    try:
+        raise RuntimeError("proef-528")
+    except RuntimeError:
+        logger.exception("Error handling request %s %s", "GET", uri)
+    logger.warning("Invalid request from ip=10.0.0.1: Invalid Request Line 'GET %s HTTP/1.1'" % uri)
+    uit = capsys.readouterr().err
+    assert "Error handling request GET /" in uit and "proef-528" in uit
+    assert "Invalid Request Line 'GET /" in uit and "GEHEIM" not in uit
