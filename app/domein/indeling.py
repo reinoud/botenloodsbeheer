@@ -133,9 +133,8 @@ def _flush_soortnaam(naam):
         db.session.flush()
     except IntegrityError as fout:
         db.session.rollback()
-        # shortcut: de index vergelijkt met hoofdletters; twee gelijktijdige namen die alleen
-        # daarin verschillen komen er allebei door. Een index op lower(naam) vraagt een migratie.
-        if fout.orig.diag.constraint_name == "bootsoort_naam_key":
+        # Een gelijktijdige naam komt langs _soortnaam; de index op lower(naam) weigert hem (#522).
+        if fout.orig.diag.constraint_name == "uq_bootsoort_naam":
             raise Regelfout(f"De bootsoort {naam} bestaat al.") from None
         raise
 

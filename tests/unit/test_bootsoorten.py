@@ -70,6 +70,15 @@ def test_database_vangt_gelijke_naam_als_regelfout(app, monkeypatch):
         indeling.bootsoort_toevoegen("Kajak", CLI)
 
 
+def test_twee_gelijktijdige_namen_met_andere_hoofdletters_geven_een_bootsoort(app):
+    """#522: de eerste sessie voegt Kano toe en commit later; de tweede wacht op de index op
+    lower(naam) en krijgt een melding."""
+    fouten = race(app, ["INSERT INTO bootsoort (naam) VALUES ('Kano')"], {},
+                  lambda: indeling.bootsoort_toevoegen("KANO", CLI))
+    assert fouten == ["De bootsoort KANO bestaat al."]
+    assert db.session.scalar(text("SELECT count(*) FROM bootsoort WHERE lower(naam) = 'kano'")) == 1
+
+
 # Criterium 3: hernoemen
 
 

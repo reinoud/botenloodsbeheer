@@ -171,7 +171,9 @@ class Bootsoort(db.Model):
     __tablename__ = "bootsoort"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    naam: Mapped[str] = mapped_column(String(50), unique=True)
+    naam: Mapped[str] = mapped_column(String(50))  # uniek zonder hoofdletters: zie __table_args__
+
+    __table_args__ = (Index("uq_bootsoort_naam", func.lower(naam), unique=True),)
 
 
 class VerdiepingBootsoort(db.Model):
