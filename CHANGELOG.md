@@ -2,6 +2,28 @@
 
 Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.com/reinoud/botenloodsbeheer/releases). De nieuwste versie staat bovenaan.
 
+## 2.7.8 (2026-12-03)
+
+Onderhoudsversie (milestone "Traefik, restpunten en release v2.7.8"). Zonder migratie, met een nieuwe verplichte instelling en een nieuwe eis aan Traefik.
+
+**Images** (linux/amd64), gescand met trivy vóór de push:
+- `ghcr.io/reinoud/botenloods-app:2.7.8`
+- `ghcr.io/reinoud/botenloods-integratie:2.7.8`
+
+Ook beschikbaar onder de tags `2.7` en `latest`. Bij de release staat per image een SBOM in CycloneDX-formaat: `botenloods-app-2.7.8.cdx.json` en `botenloods-integratie-2.7.8.cdx.json`.
+
+**Bijwerken vanaf 2.7.7** (zie `documentatie/beheer/bijwerken.md`). Er is geen migratie. Doe vóór de update twee dingen, anders start `api` niet of is de site weg:
+- Zet `API_PROXY_GEHEIM` in `.env` (minstens 32 tekens). Haal `docker-compose.yml` en, als je die gebruikt, `compose.api-extern.yml` opnieuw op bij de tag.
+- Zet de TLS-optie `modern` uit `documentatie/beheer/voorbeelden/traefik/tls.yml` in de file provider van de gedeelde Traefik. Draai je het vangnet, haal dan ook `vangnet/compose.yml` opnieuw op en start het opnieuw. Controleer daarna met "TLS controleren" in de installatiehandleiding.
+
+**Gewijzigd**
+- `api` weigert elk verzoek dat niet via Traefik komt, met 404. Traefik zet daarvoor de kop `X-Botenloods-Proxy` met een geheim. Zo kan een andere container de whitelist van een token niet meer omzeilen (#524, restrisico #20).
+- Alleen TLS 1.3, met hybride sleuteluitwisseling `X25519MLKEM768` tegen "harvest now, decrypt later" (NIST IR 8547, TLSRef 6.0 modern). Een client zonder ML-KEM valt terug op X25519 of P-256; een client met alleen TLS 1.2 kan niet meer verbinden (#545).
+
+**Opgelost**
+- De code van een uitnodiging komt niet meer in de toegangslog of de foutlog bij een pad als `//uitnodiging/…`, `/a/../uitnodiging/…` of een absolute URI. Een logaanroep met verkeerde argumenten laat de aanroeper niet meer vallen (#533).
+- De CSV-imports melden een onbekende bootsoort als "bestaat niet"; de melding "is dubbelzinnig" kon sinds 2.7.7 niet meer voorkomen (#540).
+
 ## 2.7.7 (2026-12-03)
 
 Onderhoudsversie (milestone "Restrisico's deel 1 en release v2.7.7"). Met migraties 0025 en 0026, zonder nieuwe functies.
