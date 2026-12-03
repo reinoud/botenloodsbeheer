@@ -144,7 +144,7 @@ def test_precies_een_migratiehead():
     """Leest de scriptmap rechtstreeks: bij een tweede head faalt de assert hieronder, niet de
     fixture `database` (#161)."""
     scripts = ScriptDirectory.from_config(Config("alembic.ini"))
-    assert scripts.get_heads() == ["0025"]
+    assert scripts.get_heads() == ["0026"]
 
 
 def test_migratie_0024_geeft_web_en_worker_alleen_het_kolomrecht_voor_het_slot_en_de_downgrade_trekt_het_in(database):

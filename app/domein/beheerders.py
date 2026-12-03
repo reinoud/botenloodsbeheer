@@ -16,7 +16,8 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 from cryptography.fernet import Fernet
 from flask import current_app
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from webauthn import (
     generate_authentication_options,
@@ -36,7 +37,7 @@ from webauthn.helpers.structs import (
 
 from app import INT_MAX
 from app.domein import SYSTEEM, Actor, Regelfout, leden, log, tokens
-from app.models import Beheerder, Lid, Passkey, Token, Uitnodiging, db
+from app.models import Beheerder, GebruikteChallenge, Lid, Passkey, Token, Uitnodiging, db
 
 ROLLEN = ("beheerder", "kijker")
 UITNODIGING_GELDIG = timedelta(hours=24)
@@ -328,6 +329,18 @@ def passkey_registreren(code, credential, challenge, naam="Passkey"):
                 [f"beheerder:{beheerder.id}"], {"methode": "passkey", "naam": naam[:100]})
     db.session.commit()
     return beheerder
+
+
+def challenge_gebruiken(challenge, geldig):
+    """Legt een WebAuthn-challenge vast en commit; False als hij al gebruikt is (#523). De
+    aanroeper weigert een challenge ouder dan geldig seconden, dus oudere rijen kunnen weg."""
+    nu = _nu()
+    db.session.execute(delete(GebruikteChallenge).where(
+        GebruikteChallenge.gebruikt_op < nu - timedelta(seconds=geldig)))
+    nieuw = db.session.scalar(insert(GebruikteChallenge).values(challenge=challenge, gebruikt_op=nu)
+                              .on_conflict_do_nothing().returning(GebruikteChallenge.challenge))
+    db.session.commit()
+    return nieuw is not None
 
 
 def passkey_inlogopties():

@@ -1,6 +1,7 @@
 """Na het inloggen terug naar de pagina die je opende (#354): de controle van het doel, het doel per
 inlogroute en de herkomst van het doel (GET, Referer, recente inlog)."""
 
+import secrets
 import time
 from urllib.parse import parse_qs, urlsplit
 
@@ -89,7 +90,7 @@ def test_passkey_gaat_naar_het_doel(app, client, monkeypatch):
     for url, verwacht in (("/inloggen/passkey?volgende=/log%3Fx%3D1", "/log?x=1"), ("/inloggen/passkey", "/rekoverzicht"),
                           ("/inloggen/passkey?volgende=//andere.site", "/rekoverzicht")):
         with client.session_transaction() as s:
-            s["webauthn_challenge"] = "Y2hhbGxlbmdl"
+            s["webauthn_challenge"] = [secrets.token_urlsafe(16), int(time.time())]  # elke keer een nieuwe (#523)
         assert client.post(url, json={"id": "x"}).json == {"url": verwacht}, url
 
 

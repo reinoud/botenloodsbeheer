@@ -32,16 +32,24 @@ MISLUKT = (
     "Inloggen is mislukt. Na vijf fouten is inloggen met wachtwoord 15 minuten geblokkeerd."
 )
 TOTP_STAP_GELDIG = 300  # seconden tussen wachtwoord en TOTP-code
+CHALLENGE_GELDIG = 300  # seconden tussen opties en antwoord van de passkey (#523)
 
 
 def _json(opties_json, challenge):
-    session["webauthn_challenge"] = bytes_to_base64url(challenge)
+    session["webauthn_challenge"] = [bytes_to_base64url(challenge), int(time.time())]
     return current_app.response_class(opties_json, mimetype="application/json")
 
 
 def _challenge():
+    """De challenge uit de sessie, alleen als hij jong is en nog niet gebruikt. De sessiecookie
+    is een kopie die de client kan bewaren; daarom houdt de database bij wat gebruikt is (#523)."""
     waarde = session.pop("webauthn_challenge", None)
-    return base64url_to_bytes(waarde) if waarde else None
+    if not isinstance(waarde, list) or len(waarde) != 2:  # ook een cookie van vóór #523
+        return None
+    tekst, gemaakt = waarde
+    if not 0 <= time.time() - gemaakt <= CHALLENGE_GELDIG:
+        return None
+    return base64url_to_bytes(tekst) if beheerders.challenge_gebruiken(tekst, CHALLENGE_GELDIG) else None
 
 
 # Inloggen

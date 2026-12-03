@@ -4,6 +4,7 @@ de bootsoorten die na een actie open staan (Eis 5), de vijf webrechten (Eis 6), 
 kaartjesscherm altijd open staan (5B) en de knoppen die als link kleur houden (#181)."""
 
 import re
+import secrets
 import time
 from pathlib import Path
 
@@ -69,7 +70,7 @@ def test_passkey_inloggen_en_registreren_geven_het_rekoverzicht(client, monkeypa
     monkeypatch.setattr(beheerders, "passkey_registreren", lambda *_: b)
     for url in ("/inloggen/passkey", "/uitnodiging/code/passkey"):
         with client.session_transaction() as s:
-            s["webauthn_challenge"] = "Y2hhbGxlbmdl"
+            s["webauthn_challenge"] = [secrets.token_urlsafe(16), int(time.time())]  # elke keer een nieuwe (#523)
         r = client.post(url, json={"id": "x"})
         assert (r.status_code, r.json) == (200, {"url": "/rekoverzicht"}), url
 

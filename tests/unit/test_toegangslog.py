@@ -62,7 +62,7 @@ def test_foutlog_zonder_code(capsys, uri):
         raise RuntimeError("proef-528")
     except RuntimeError:
         logger.exception("Error handling request %s %s", "GET", uri)
-    logger.warning("Invalid request from ip=10.0.0.1: Invalid Request Line 'GET %s HTTP/1.1'" % uri)
+    logger.warning(f"Invalid request from ip=10.0.0.1: Invalid Request Line 'GET {uri} HTTP/1.1'")
     uit = capsys.readouterr().err
     assert "Error handling request GET /" in uit and "proef-528" in uit
     assert "Invalid Request Line 'GET /" in uit and "GEHEIM" not in uit
