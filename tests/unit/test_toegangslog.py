@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 from gunicorn.config import Config
+from gunicorn.http.errors import InvalidRequestLine
 
 from app.toegangslog import Toegangslog
 
@@ -28,6 +29,9 @@ def log(capsys, raw_uri, xff=True, methode="GET"):
     ("/zoeken?q=Jansen", "/zoeken"),
     ("/uitnodiging/GEHEIMECODE", "/uitnodiging/..."),
     ("/uitnodiging/GEHEIMECODE/wachtwoord?x=1", "/uitnodiging/..."),
+    ("//uitnodiging/GEHEIMECODE", "//uitnodiging/..."),  # #533
+    ("/a/../uitnodiging/GEHEIMECODE", "/a/../uitnodiging/..."),
+    ("http://h/uitnodiging/GEHEIMECODE", "http://h/uitnodiging/..."),
     ("/boten/%0a12", "/boten/..."),
     ("/%2Fuitnodiging/GEHEIMECODE", "/..."),
     ("/uit%6Eodiging/GEHEIMECODE", "/uit..."),
@@ -54,7 +58,9 @@ def test_zonder_accesslog_geen_regels(capsys):
 
 
 @pytest.mark.parametrize("uri", ["/uitnodiging/GEHEIMECODE", "/uitnodiging/GEHEIMECODE/wachtwoord",
-                                 "/uit%6Eodiging/GEHEIMECODE", "/zoeken?q=GEHEIM"])
+                                 "/uit%6Eodiging/GEHEIMECODE", "/zoeken?q=GEHEIM",
+                                 "//uitnodiging/GEHEIMECODE", "/a/../uitnodiging/GEHEIMECODE",
+                                 "http://h/uitnodiging/GEHEIMECODE"])
 def test_foutlog_zonder_code(capsys, uri):
     """Bij een fout buiten Flask logt Gunicorn het pad in gunicorn.error (#528)."""
     logger = Toegangslog(Config())
@@ -62,7 +68,16 @@ def test_foutlog_zonder_code(capsys, uri):
         raise RuntimeError("proef-528")
     except RuntimeError:
         logger.exception("Error handling request %s %s", "GET", uri)
-    logger.warning(f"Invalid request from ip=10.0.0.1: Invalid Request Line 'GET {uri} HTTP/1.1'")
+    # Dezelfde opmaak als gunicorn/workers/base.py bij een ongeldige verzoekregel.
+    fout = InvalidRequestLine(f"GET {uri} HTTP/1.1")
+    logger.warning("Invalid request from ip={ip}: {error}".format(ip="10.0.0.1", error=str(fout)))
     uit = capsys.readouterr().err
-    assert "Error handling request GET /" in uit and "proef-528" in uit
-    assert "Invalid Request Line 'GET /" in uit and "GEHEIM" not in uit
+    assert "Error handling request GET " in uit and "proef-528" in uit
+    assert "Invalid HTTP request line: 'GET " in uit and "GEHEIM" not in uit
+
+
+def test_foutlog_met_verkeerde_argumenten_valt_niet(capsys):
+    """Een logaanroep met te weinig argumenten geeft geen uitzondering aan de aanroeper (#533)."""
+    Toegangslog(Config()).error_log.warning("pad %s %s", "/uitnodiging/GEHEIMECODE")
+    uit = capsys.readouterr().err
+    assert "pad %s %s" in uit and "GEHEIM" not in uit

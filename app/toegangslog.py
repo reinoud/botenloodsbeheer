@@ -5,7 +5,8 @@ querystring (geen zoektermen) en de code van een uitnodiging is gemaskeerd. Een 
 procentcodering staat er tot het eerste %, zodat ook /%2Fuitnodiging/<code> geen code toont (#72). De healthcheck van
 Docker zelf (zonder proxy) komt er niet in. Het adres is dat van ProxyFix, dus van de client.
 De foutlog van Gunicorn (gunicorn.error) krijgt hetzelfde masker, zonder querystring, op elk pad in
-het bericht (#528).
+het bericht (#528). De code wordt overal in een pad gemaskeerd, ook na // of /a/../ en in een
+absolute URI (#533).
 """
 
 import logging
@@ -15,8 +16,8 @@ from gunicorn import glogging
 
 
 def _zonder_code(pad):
-    if pad.startswith("/uitnodiging/"):
-        return "/uitnodiging/..."
+    if "/uitnodiging/" in pad:
+        pad = pad[:pad.index("/uitnodiging/")] + "/uitnodiging/..."
     if "%" in pad:
         return pad[:pad.index("%")] + "..."
     return pad
@@ -25,7 +26,11 @@ def _zonder_code(pad):
 class _Masker(logging.Filter):
     # Gunicorn logt bij een fout buiten Flask 'Error handling request <uri>' (#528).
     def filter(self, record):
-        record.msg = re.sub(r"/\S*", lambda m: _zonder_code(m.group().split("?", 1)[0]), record.getMessage())
+        try:
+            bericht = record.getMessage()
+        except Exception:  # verkeerde logaanroep: zonder argumenten loggen, niet de aanroeper laten vallen (#533)
+            bericht = str(record.msg)
+        record.msg = re.sub(r"/\S*", lambda m: _zonder_code(m.group().split("?", 1)[0]), bericht)
         record.args = None
         return True
 
