@@ -154,23 +154,18 @@ def _vergrendel(namen):
 def _controleer(groepen, bestaand, plaatsen, soorten):
     """Wat de database erbij zegt: bootsoorten, gaten in een verdieping, een bezette plaats.
     Geeft per regel de gekozen Bootsoorten, en weigert met alle meldingen tegelijk."""
-    exact = {s.naam: s for s in soorten}
-    zonder_hoofdletters = {}
-    for s in soorten:
-        zonder_hoofdletters.setdefault(s.naam.lower(), []).append(s)
+    # Uniek op lower(naam) sinds migratie 0025 (#522, #540).
+    per_naam = {s.naam.lower(): s for s in soorten}
     huidig = {(p.rek_id, p.verdieping, p.vak): p for p in plaatsen}
     meldingen, gekozen = [], {}
     for groep in groepen.values():
         for r in groep:
             gevonden = []
             for n in r.soortnamen:
-                kandidaten = [exact[n]] if n in exact else zonder_hoofdletters.get(n.lower(), [])
-                if len(kandidaten) == 1:
-                    gevonden.append(kandidaten[0])
+                if n.lower() in per_naam:
+                    gevonden.append(per_naam[n.lower()])
                 else:
-                    meldingen.append(f"Regel {r.regel}: de bootsoort {csvbestand.kort(n)} "
-                                     + ("bestaat niet." if not kandidaten else
-                                        "is dubbelzinnig, schrijf hem precies zoals in de applicatie."))
+                    meldingen.append(f"Regel {r.regel}: de bootsoort {csvbestand.kort(n)} bestaat niet.")
             if len(gevonden) == len(r.soortnamen):
                 gekozen[r.regel] = sorted(set(gevonden), key=lambda s: s.id)
     for naam, groep in groepen.items():

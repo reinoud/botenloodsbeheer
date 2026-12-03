@@ -28,7 +28,7 @@ def test_bij_een_onbekende_bootsoort_de_juiste_soort_kiezen_en_importeren(page):
     uploaden(page, "\r\n".join([KOP, f"{rek}/1/1;{fuut};Kayak;{naam1};{nr1}",
                                 f"{rek}/1/2;{meeuw};Surfsky;Onbekend {rek};",
                                 f"{rek}/1/3;{reiger};Kayak;{naam1};{nr1}"]) + "\r\n")
-    expect(regel(page, fuut)).to_contain_text("De bootsoort Kayak bestaat niet of is dubbelzinnig, kies hem in de lijst.")
+    expect(regel(page, fuut)).to_contain_text("De bootsoort Kayak bestaat niet, kies hem in de lijst.")
     een = page.get_by_label("Keuze voor regel 2", exact=True)
     expect(een).to_be_visible()
     assert opties(een) == ["Geen keuze", "Kajak", "Surfski"]  # de soorten van plaats 1, zonder Regel overslaan
