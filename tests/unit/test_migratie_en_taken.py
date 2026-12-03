@@ -144,7 +144,7 @@ def test_precies_een_migratiehead():
     """Leest de scriptmap rechtstreeks: bij een tweede head faalt de assert hieronder, niet de
     fixture `database` (#161)."""
     scripts = ScriptDirectory.from_config(Config("alembic.ini"))
-    assert scripts.get_heads() == ["0024"]
+    assert scripts.get_heads() == ["0025"]
 
 
 def test_migratie_0024_geeft_web_en_worker_alleen_het_kolomrecht_voor_het_slot_en_de_downgrade_trekt_het_in(database):
@@ -163,6 +163,26 @@ def test_migratie_0024_geeft_web_en_worker_alleen_het_kolomrecht_voor_het_slot_e
     command.downgrade(cfg, "0023")
     with engine.connect() as c:
         assert c.execute(vraag).scalars().all() == []
+    engine.dispose()
+
+
+def test_migratie_0025_stopt_bij_dubbele_bootsoortnamen_en_maakt_de_index_op_lower(database):
+    """#522: vooraf controleren op namen die alleen in hoofdletters verschillen; de downgrade werkt."""
+    cfg = nieuwe_database("botenloods_migratie")
+    command.upgrade(cfg, "0024")
+    engine = create_engine(cfg.get_main_option("sqlalchemy.url"))
+    with engine.begin() as c:
+        c.execute(text("INSERT INTO bootsoort (naam) VALUES ('Proef522'), ('PROEF522')"))
+    with pytest.raises(RuntimeError, match="PROEF522, Proef522"):
+        command.upgrade(cfg, "0025")
+    with engine.begin() as c:
+        c.execute(text("DELETE FROM bootsoort WHERE naam = 'PROEF522'"))
+    command.upgrade(cfg, "0025")
+    with engine.connect() as c, pytest.raises(IntegrityError, match="uq_bootsoort_naam"):
+        c.execute(text("INSERT INTO bootsoort (naam) VALUES ('proef522')"))
+    command.downgrade(cfg, "0024")
+    with engine.connect() as c, pytest.raises(IntegrityError, match="bootsoort_naam_key"):
+        c.execute(text("INSERT INTO bootsoort (naam) VALUES ('Proef522')"))
     engine.dispose()
 
 
