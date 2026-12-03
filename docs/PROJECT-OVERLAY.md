@@ -2,10 +2,10 @@
 
 **Project:** botenloodsbeheer
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.63
+**Versie overlay:** v0.6.64
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
-**Bijgewerkt:** 2026-12-02
+**Bijgewerkt:** 2026-12-03
 
 Sjabloon: `/Users/reinoud/Projects/AI/Prompt Pack/00c. Project Overlay Template - v1.14.0.md`.
 
@@ -127,6 +127,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - De shell is zsh: zet testbestanden letterlijk in het pytest-commando, niet in een variabele. Een mutantmap in de gedeelde scratchpad draagt de naam van het agent (`sentinel503a`, `regie503a`) en de keten stopt als `mkdir` faalt (#508, #498).
 - In zsh leest `$p:ro` in een mountpad als modifier `:r`; zet accolades om elke variabele in een `-v`-pad (`${p}:ro`). Bewaar per mutant het uitvoerbestand in de scratchpad en noem het pad in de reviewbrief; een reviewer die tests draait, krijgt een eigen `TEST_DB`-naam mee (#512).
 - Haal issues in een opdracht op met `gh issue view <nr> -R reinoud/botenloodsbeheer --json title,body,comments`. Zeg of een hulpscript van het agent (zoals een leesquery) in de scratchpad mag blijven of naar `werk/` moet; een script dat later nodig is, hoort in `werk/` (#103).
+- De regie zet een merge en het opruimen van de branch in aparte commando's en ruimt pas op als `gh pr view <nr> --json state` MERGED geeft; een keten met `;` liep na een mislukte merge door en verwijderde een ongemergde branch. Een controle in python3 die faalt, stopt de volgende shellregels niet: koppel ze met `&&` (#522).
 
 #### Bouw
 
@@ -417,6 +418,11 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Een reviewer draait een test uit `tests/unit` en een eigen test uit zijn scratchpad in twee aparte pytest-aanroepen; `-p tests.unit.conftest` samen met een bestand uit `tests/unit` faalt (#519).
 - Noem in een reviewbrief een bekende rest uit een eerdere herbeoordeling en of die geaccepteerd is, zodat de reviewer hem niet opnieuw weegt (#521).
 - Een reviewer verwijdert zijn testdatabase met `docker compose exec -T db psql -U botenloods -d botenloods -c 'DROP DATABASE IF EXISTS <naam> WITH (FORCE)'` en zet `rm -rf` in de scratchpad niet in hetzelfde commando (#521).
+- Noem in een reviewbrief of de volledige suite op `main` groen is, of welke tests daar al falen, zodat de reviewer een fout van de diff kan scheiden van een fout die al op `main` staat (#523).
+- Een mutant in app-code draait de reviewer door het gemuteerde bestand uit zijn scratchpad read-only te mounten (`-v <kopie>:/app/app/<pad>:ro`); een extra test mount hij als kopie over een bestaand testbestand, want een nieuw bestand in `tests/unit/` mounten faalt (#522, #525).
+- Een proef in de echte Gunicorn gooit de fout vóór het versturen van de headers; anders logt Gunicorn het pad niet. Een los script gaat via `exec -T web python -` op stdin, niet als bestand in `/tmp` van de container (#528).
+- Zeg in een securityreview van een nieuwe tabel of er een wegwerpdatabase met de migratie is voor een gelijktijdigheidsproef; zo niet, dan volstaat een statisch oordeel (#523).
+- Lint zonder database draait in de testcontainer: `docker compose -p botenloods --env-file .env -f docker-compose.yml -f compose.dev.yml --profile test run --rm --no-deps test ruff check --no-cache app tests` (zonder `--no-cache` faalt ruff op de alleen-lezen map); het systeem-Python heeft geen ruff (#528, #539).
 
 #### E2E
 
@@ -511,6 +517,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Wie een slot op meerdere rijen toevoegt, controleert of elke andere plek die dezelfde tabel vergrendelt dat in dezelfde volgorde doet (`order_by` op id), ook buiten de diff (#495).
 - Een racetest voor een slot op een lid gebruikt een bestaande boot; een nieuwe boot neemt via de FK zelf een slot op het lid en laat de mutant zonder slot overleven (#495).
 - Tel bij sloten op een rij ook een FK-controle (insert of gewijzigde FK-kolom), een DELETE en een UPDATE van een sleutelkolom mee, niet alleen `SELECT ... FOR` (#503).
+- Een migratie met een nieuwe unieke index of constraint krijgt vóór de merge de volledige unitsuite, niet alleen de gerichte bestanden: andere tests kunnen gegevens maken die de index nu weigert (#522, #539).
 
 #### Security en proxy
 
@@ -693,6 +700,7 @@ Nog geen. Format: `/Users/reinoud/Projects/AI/Prompt Pack/00d. Generic Improveme
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.64 | 2026-12-03 | Zeven regels (Algemeen, Review, Migratie en database): merge en opruimen apart, groene suite op main in de reviewbrief, mutanten en extra tests mounten, proef in Gunicorn, wegwerpdatabase bij securityreview, lint in de testcontainer, volledige suite bij een nieuwe index; uit de terugblikken bij #522, #523, #525, #528 en #539 | Lessen |
 | v0.6.63 | 2026-12-03 | Eén regel (E2E): versies van `botenloods-e2e` controleren met `pip freeze` vóór een release-E2E; uit de terugblik van pipeline bij #530 | Lessen |
 | v0.6.62 | 2026-12-02 | Twee regels (Review): bekende rest in een reviewbrief, testdatabase verwijderen; uit de terugblikken bij #521 | Lessen |
 | v0.6.61 | 2026-12-02 | Drie regels: issues ophalen en hulpscripts in `werk/` (Algemeen), bestaande gegevens in een reviewbrief en aparte pytest-aanroepen voor een reviewer (Review); uit de terugblikken bij #103 en #519 | Lessen |
