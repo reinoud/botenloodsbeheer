@@ -30,7 +30,6 @@ from app.domein.csvbestand import CsvFout
 from app.models import (
     Bezettingsimport,
     Boot,
-    Bootsoort,
     Logregel,
     Naamkoppeling,
     Plaats,
@@ -436,17 +435,11 @@ def test_elke_foutsoort_geeft_de_uitkomst_fout_met_de_reden_en_blokkeert_bevesti
     assert stand() == voor and db.session.scalar(select(Bezettingsimport)) is not None
 
 
-def test_bootsoort_zonder_verschil_in_hoofdletters_alleen_als_het_er_een_is(app, actor):
-    db.session.add_all([Bootsoort(naam="Zee"), Bootsoort(naam="ZEE")])
-    db.session.commit()
+def test_bootsoort_zonder_verschil_in_hoofdletters(app, actor):
+    """Twee soorten die alleen in hoofdletters verschillen kan de database niet meer bevatten (#522)."""
     plaats("A/1/1", ("Kajak",))
     uitkomst = beoordeling(bestand("A/1/1;Reiger;kajak;;"), actor)
-    assert regel_van(uitkomst[2]) == ("nieuwe boot", "")  # Kajak: één soort zonder hoofdletters
-    bezetting_csv.annuleren(actor)
-    uitkomst = beoordeling(bestand("A/1/1;Reiger;zee;;"), actor)
-    assert uitkomst[2].uitkomst == "fout" and "dubbelzinnig" in uitkomst[2].melding
-    bezetting_csv.annuleren(actor)
-    assert beoordeling(bestand("A/1/1;Reiger;Zee;;"), actor)[2].uitkomst == "fout"  # precies: Zee past niet
+    assert regel_van(uitkomst[2]) == ("nieuwe boot", "")
 
 
 # Eigenaar koppelen

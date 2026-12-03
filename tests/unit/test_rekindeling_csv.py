@@ -441,12 +441,9 @@ def test_meer_dan_vijftig_meldingen_worden_afgekapt_met_het_aantal(app):
     assert regels[-1] == "En nog 10 meldingen."
 
 
-def test_twee_soorten_die_alleen_in_hoofdletters_verschillen_zijn_dubbelzinnig(app):
-    db.session.add(Bootsoort(naam="KAJAK"))
-    db.session.commit()
-    assert "dubbelzinnig" in fouten_van(bestand("A;;1;1;kajak;nee"))[0]
-    # Precies zoals in de applicatie is wel eenduidig.
-    assert importeer(bestand("A;;1;1;Kajak;nee", "A;;1;2;KAJAK;nee"))["plaatsen_nieuw"] == 2
+def test_bootsoort_zonder_verschil_in_hoofdletters(app):
+    """Twee soorten die alleen in hoofdletters verschillen kan de database niet meer bevatten (#522)."""
+    assert importeer(bestand("A;;1;1;kajak;nee", "A;;1;2;KAJAK;nee"))["plaatsen_nieuw"] == 2
 
 
 # Gelijktijdig: de import vergrendelt eerst de rekken en plaatsen (ADR-014 §2). Zonder die
