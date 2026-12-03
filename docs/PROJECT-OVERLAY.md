@@ -2,7 +2,7 @@
 
 **Project:** botenloodsbeheer
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.64
+**Versie overlay:** v0.6.65
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-03
@@ -474,6 +474,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Voor een release volstaat één E2E-run op een verse stack vanaf de releasecommit, zonder herhaling van een mislukte test. Besluit van de stakeholder, 2026-11-21 (#356); vervangt de twee runs uit #344 en #347.
 - Komt een native image voor de release-E2E volledig uit de cache, noem dan de aanmaakdatum en bevestig met `git log <vorige tag>..<releasecommit> -- <map>` dat de map niet is gewijzigd; anders bouw je met `--no-cache` (#398).
 - Het bewijs dat de dev-integratie na de release-E2E zonder 401 werkt, is de leesquery op `token.laatst_gebruikt_op` na het opruimen plus nul regels met `mislukt` of `401` in het integratielog sinds de laatste start. Een nieuwe regel `Import geslaagd` verschijnt alleen bij een importverzoek of de dagelijkse import (#421).
+- Controleer `tmutil status` (Running = 0) vóór de builds en opnieuw vlak vóór `up`: een backup kan midden in de voorbereiding beginnen. Een gewone poll van de integratie staat alleen in het log van `api` (`GET /api/v1/leden/importverzoek` 200), niet in het integratielog; noem die regel na het opruimen als aanvullend bewijs (#544).
 - Begin een commando niet met `rm -rf` van een map in de scratchpad, ook niet als die nog niet bestaat: de hook Blast Radius houdt het hele commando tegen. Maak een nieuwe map met een eigen naam (#421).
 - Vraag de stakeholder vóór de opdracht akkoord voor de release-E2E (de hook Blast Radius houdt `up` met de dienst `migrate` tegen): `up`, `draai.sh` en `down -v` in project pl<nr>, en zeg of een mislukte test daarna een nieuwe volledige run krijgt. Noem dat akkoord in de opdracht (#356).
 - Een opdracht voor een release-E2E laat vooraf de hosttoestand vastleggen (`tmutil status`, `docker stats --no-stream`). Loopt er een Time Machine-backup, dan wacht het agent tot die klaar is en bouwt pas daarna; reken op ruim een uur extra (#461). Leg ook de stroombron vast met `pmset -g batt`; loopt de Mac op de accu onder 50%, dan wacht het agent op netstroom voordat het bouwt (#472).
@@ -700,6 +701,7 @@ Nog geen. Format: `/Users/reinoud/Projects/AI/Prompt Pack/00d. Generic Improveme
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.65 | 2026-12-03 | Eén regel (E2E): backup vlak vóór `up` opnieuw controleren, poll van de integratie in het api-log als bewijs; uit de terugblik van pipeline bij #544 | Lessen |
 | v0.6.64 | 2026-12-03 | Zeven regels (Algemeen, Review, Migratie en database): merge en opruimen apart, groene suite op main in de reviewbrief, mutanten en extra tests mounten, proef in Gunicorn, wegwerpdatabase bij securityreview, lint in de testcontainer, volledige suite bij een nieuwe index; uit de terugblikken bij #522, #523, #525, #528 en #539 | Lessen |
 | v0.6.63 | 2026-12-03 | Eén regel (E2E): versies van `botenloods-e2e` controleren met `pip freeze` vóór een release-E2E; uit de terugblik van pipeline bij #530 | Lessen |
 | v0.6.62 | 2026-12-02 | Twee regels (Review): bekende rest in een reviewbrief, testdatabase verwijderen; uit de terugblikken bij #521 | Lessen |
