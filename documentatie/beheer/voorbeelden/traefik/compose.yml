@@ -1,6 +1,8 @@
 # Voorbeeld van een gedeelde Traefik in een eigen stack (ADR-013, documentatie/beheer/installatie.md).
 # Per installatie op de host staan haar twee netwerken hieronder; maak die eerst aan.
 # Start: ACME_EMAIL=beheer@example.org docker compose up -d
+# TLS: de optie modern (alleen TLS 1.3, met ML-KEM) staat in tls.yml naast dit bestand; de routers van de
+# botenloods verwijzen ernaar met tls.options=modern@file (ADR-013, #545).
 services:
   # Traefik leest de Docker-API via deze proxy, alleen lezen en alleen containers.
   socketproxy:
@@ -28,6 +30,8 @@ services:
     command:
       - --providers.docker.endpoint=tcp://socketproxy:2375
       - --providers.docker.exposedbydefault=false
+      # TLS-opties kunnen alleen in de file provider; zie tls.yml (ADR-013, #545).
+      - --providers.file.filename=/etc/traefik/tls.yml
       - --entrypoints.web.address=:80
       - --entrypoints.websecure.address=:443
       # Niet publiceren: alleen voor de integratiecontainer op koppeling.
@@ -60,6 +64,7 @@ services:
     ports: ["80:80", "443:443"]
     volumes:
       - acme:/acme
+      - ./tls.yml:/etc/traefik/tls.yml:ro
     networks:
       socket: {}
       extern: {}

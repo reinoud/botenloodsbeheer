@@ -6,6 +6,8 @@ services:
     image: traefik:v3.7.18@sha256:9c437ac4f09ce6f4980a8544902d3475fdf70a1a7c578729581d2535dfa7d635
     command:
       - --providers.docker.exposedbydefault=false
+      # TLS-optie modern uit het voorbeeld voor de beheerder (#545); het pad volgt de projectmap (de root).
+      - --providers.file.filename=/etc/traefik/tls.yml
       # Alleen de containers van deze proef, niet die van de dev-stack op dezelfde host.
       - --providers.docker.constraints=Label(`traefik.docker.network`,`${INSTALLATIE}_voorkant`)
       - --entrypoints.web.address=:8080
@@ -25,6 +27,7 @@ services:
       - --entrypoints.websecure.http.encodedcharacters.allowencodedpercent=${PROEF_GECODEERD:-true}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ${PROEF_TLS:-./documentatie/beheer/voorbeelden/traefik/tls.yml}:/etc/traefik/tls.yml:ro
     networks:
       voorkant: {}
       koppeling: {ipv4_address: "${PROEF_TRAEFIK_KOPPELING}"}

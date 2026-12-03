@@ -722,6 +722,29 @@ def test_proxytest_draait_dezelfde_traefik_als_de_stack():
     assert len(stack) == 1 and traefik("tests/proxy/compose.traefik.yml") == stack
 
 
+def test_elke_router_op_websecure_gebruikt_de_tls_optie_modern():
+    """#545, ADR-013: TLS 1.3 met ML-KEM via modern@file; een router zonder verwijzing valt terug
+    op de standaardopties van Traefik (TLS 1.2), en verschillende opties op één host maken de
+    standaardopties voor alle routers van die host (het vangnet deelt de host met web).
+    draai.sh toetst de handshake zelf."""
+    labels = []
+    for pad in ("docker-compose.yml", "compose.api-extern.yml",
+                "documentatie/beheer/voorbeelden/vangnet/compose.yml"):
+        for dienst in yaml.safe_load((ROOT / pad).read_text())["services"].values():
+            labels += [r.split("=", 1) for r in dienst.get("labels", []) if "=" in r]
+    routers = {k.split(".")[3] for k, v in labels if k.endswith(".entrypoints") and v == "websecure"}
+    assert len(routers) == 6  # vier van web, api-extern en het vangnet
+    assert {k.split(".")[3] for k, v in labels
+            if k.endswith(".tls.options") and v == "modern@file"} == routers
+    voorbeeld = ROOT / "documentatie/beheer/voorbeelden/traefik"
+    modern = yaml.safe_load((voorbeeld / "tls.yml").read_text())["tls"]["options"]["modern"]
+    assert modern == {"minVersion": "VersionTLS13", "curvePreferences": [
+        "X25519MLKEM768", "X25519", "CurveP256", "CurveP384"]}
+    traefik = yaml.safe_load((voorbeeld / "compose.yml").read_text())["services"]["traefik"]
+    assert "--providers.file.filename=/etc/traefik/tls.yml" in traefik["command"]
+    assert "./tls.yml:/etc/traefik/tls.yml:ro" in traefik["volumes"]
+
+
 def test_vangnet_neemt_geen_route_van_de_app_over():
     """#418: elke router van het vangnet heeft priority 1; elke router van de app (ook die van
     compose.api-extern.yml) heeft een hogere of, zonder priority, de lengte van zijn regel. Zo

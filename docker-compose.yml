@@ -104,6 +104,7 @@ services:
       - traefik.http.routers.${INSTALLATIE:-botenloods}-web.entrypoints=websecure
       - traefik.http.routers.${INSTALLATIE:-botenloods}-web.tls=true
       - traefik.http.routers.${INSTALLATIE:-botenloods}-web.tls.certresolver=${TRAEFIK_CERTRESOLVER:-}
+      - traefik.http.routers.${INSTALLATIE:-botenloods}-web.tls.options=modern@file
       - traefik.http.routers.${INSTALLATIE:-botenloods}-web.middlewares=${INSTALLATIE:-botenloods}-kop,${INSTALLATIE:-botenloods}-1mb
       - traefik.http.routers.${INSTALLATIE:-botenloods}-web.observability.accesslogs=false
       - traefik.http.routers.${INSTALLATIE:-botenloods}-boten.rule=Host(`${DOMEIN}`) && PathPrefix(`/boten`)
@@ -112,6 +113,7 @@ services:
       - traefik.http.routers.${INSTALLATIE:-botenloods}-boten.entrypoints=websecure
       - traefik.http.routers.${INSTALLATIE:-botenloods}-boten.tls=true
       - traefik.http.routers.${INSTALLATIE:-botenloods}-boten.tls.certresolver=${TRAEFIK_CERTRESOLVER:-}
+      - traefik.http.routers.${INSTALLATIE:-botenloods}-boten.tls.options=modern@file
       - traefik.http.routers.${INSTALLATIE:-botenloods}-boten.middlewares=${INSTALLATIE:-botenloods}-kop,${INSTALLATIE:-botenloods}-25mb
       - traefik.http.routers.${INSTALLATIE:-botenloods}-boten.observability.accesslogs=false
       - traefik.http.routers.${INSTALLATIE:-botenloods}-logo.rule=Host(`${DOMEIN}`) && PathPrefix(`/instellingen/logo`)
@@ -119,6 +121,7 @@ services:
       - traefik.http.routers.${INSTALLATIE:-botenloods}-logo.entrypoints=websecure
       - traefik.http.routers.${INSTALLATIE:-botenloods}-logo.tls=true
       - traefik.http.routers.${INSTALLATIE:-botenloods}-logo.tls.certresolver=${TRAEFIK_CERTRESOLVER:-}
+      - traefik.http.routers.${INSTALLATIE:-botenloods}-logo.tls.options=modern@file
       - traefik.http.routers.${INSTALLATIE:-botenloods}-logo.middlewares=${INSTALLATIE:-botenloods}-kop,${INSTALLATIE:-botenloods}-25mb
       - traefik.http.routers.${INSTALLATIE:-botenloods}-logo.observability.accesslogs=false
       - traefik.http.routers.${INSTALLATIE:-botenloods}-inloggen.rule=Host(`${DOMEIN}`) && Method(`POST`) && (PathPrefix(`/inloggen`) || PathPrefix(`/uitnodiging`))
@@ -126,6 +129,7 @@ services:
       - traefik.http.routers.${INSTALLATIE:-botenloods}-inloggen.entrypoints=websecure
       - traefik.http.routers.${INSTALLATIE:-botenloods}-inloggen.tls=true
       - traefik.http.routers.${INSTALLATIE:-botenloods}-inloggen.tls.certresolver=${TRAEFIK_CERTRESOLVER:-}
+      - traefik.http.routers.${INSTALLATIE:-botenloods}-inloggen.tls.options=modern@file
       - traefik.http.routers.${INSTALLATIE:-botenloods}-inloggen.middlewares=${INSTALLATIE:-botenloods}-kop,${INSTALLATIE:-botenloods}-1mb,${INSTALLATIE:-botenloods}-inlogrem
       - traefik.http.routers.${INSTALLATIE:-botenloods}-inloggen.observability.accesslogs=false
       - traefik.http.routers.${INSTALLATIE:-botenloods}-http.rule=Host(`${DOMEIN}`)

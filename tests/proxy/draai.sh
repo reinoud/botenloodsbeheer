@@ -14,6 +14,9 @@
 # docker-compose.yml (voor een mutant; naast docker-compose.yml, vanwege de relatieve paden).
 # #524: api weigert met 404 wat de kop X-Botenloods-Proxy niet heeft; Traefik zet hem op beide
 # routers en overschrijft een kop van de client. Elke 200 en 401 hieronder bewijst dat de kop komt.
+# #545: TLS 1.3 met hybride sleuteluitwisseling. De TLS-optie modern@file staat in het voorbeeld
+# voor de beheerder (documentatie/beheer/voorbeelden/traefik/tls.yml, PROEF_TLS wijst een mutant
+# aan); openssl 3.5 uit een image op een digest (de tag ververst Dependabot niet; zie tls_*).
 # Tweede ronde (issue #54): dezelfde Traefik met proxyprotocol.trustedips op websecure; een client
 # speelt load balancer en stuurt het clientadres in een PROXY v1-kop vóór de TLS.
 set -euo pipefail
@@ -34,6 +37,7 @@ export INSTALLATIE=proxytest DOMEIN=proxytest.invalid BASIS_URL=https://proxytes
   API_EXTERN_BRONNEN=10.213.53.0/27
 toegestaan=10.213.53.10   # in API_EXTERN_BRONNEN en in de whitelist van het token
 bron=10.213.53.20         # in API_EXTERN_BRONNEN, niet in de whitelist van het token
+tlsclient=10.213.53.50    # client met openssl 3.5 voor de TLS-controles (#545)
 vreemd=10.213.53.40       # buiten API_EXTERN_BRONNEN
 koppel=10.213.55.10       # op koppeling, voor de positieve controle op intern
 koppel2=10.213.55.11      # tweede adres op koppeling, voor de eigen teller in iprem
@@ -86,6 +90,21 @@ config_extern() {
 }
 controle "compose zonder API_EXTERN_BRONNEN" config_extern
 
+# #545: elke router op websecure verwijst naar de TLS-optie modern@file. Toetst de labels van de
+# basis en van $extern; een router zonder verwijzing valt terug op de standaardopties van Traefik.
+config_tls() {
+  local t
+  t=$("${c[@]}" -f "$extern" config | grep -E 'traefik\.http\.routers\.[a-z-]+\.(entrypoints: websecure|tls\.options: )' \
+    | sed -E 's/.*routers\.([a-z-]+)\.(entrypoints|tls\.options): (.*)/\1 \2 \3/' | sort -u)
+  # Routers op websecure en routers met de verwijzing moeten dezelfde verzameling zijn.
+  [[ -n $t ]] || { echo "FOUT geen router op websecure gevonden"; return 1; }
+  diff <(grep ' entrypoints websecure' <<<"$t" | cut -d' ' -f1) \
+       <(grep ' tls.options modern@file' <<<"$t" | cut -d' ' -f1) \
+    || { echo "FOUT een router op websecure mist tls.options=modern@file (links: mist)"; return 1; }
+  echo "OK  elke router op websecure heeft tls.options=modern@file: $(grep -c ' tls.options modern@file' <<<"$t") routers"
+}
+controle "elke router op websecure verwijst naar modern@file" config_tls
+
 docker network create --internal --subnet 10.213.54.0/24 "$INSTALLATIE"_voorkant >/dev/null
 docker network create --internal --subnet "$KOPPELNET" "$INSTALLATIE"_koppeling >/dev/null
 docker network create --internal --subnet 10.213.53.0/24 "$INSTALLATIE"_klant >/dev/null
@@ -93,6 +112,23 @@ docker network create --internal --subnet 10.213.53.0/24 "$INSTALLATIE"_klant >/
 echo "== stack starten met $extern"
 "${c[@]}" -f "$extern" up -d --wait --no-build --quiet-pull db migrate api traefik 2>"$fout" \
   || { cat "$fout" >&2; exit 1; }
+
+# TLS-handshake op websecure met openssl 3.5 (#545); de uitvoer van s_client is het bewijs.
+openssl_image=alpine/openssl@sha256:b5d60ce9b9a318fa4efda9b0cd2111fa1e536342072885e8e2ce37c40f653ed9
+tls_client() {  # tls_client <argumenten van s_client...>; zonder stdin, dus de handshake alleen
+  docker run --rm --network "$INSTALLATIE"_klant --ip "$tlsclient" --entrypoint sh "$openssl_image" \
+    -c 'a=$1; n=$2; shift 2; openssl s_client -connect "$a" -servername "$n" "$@" </dev/null 2>&1' _ \
+    "$PROEF_TRAEFIK_KLANT:8443" "$DOMEIN" "$@" || true
+}
+tls_groep() {  # tls_groep <groep in uitvoer> <argumenten...>: TLS 1.3 met precies deze groep
+  local uit; uit=$(tls_client "${@:2}"); echo "$uit" | grep -E '^Protocol:|Negotiated TLS1.3 group|Peer Temp Key'
+  # Een hybride groep staat bij "Negotiated TLS1.3 group", een klassieke bij "Peer Temp Key".
+  grep -q "^Protocol: TLSv1.3" <<<"$uit" && grep -Eq "(Negotiated TLS1.3 group|Peer Temp Key): $1(,|\$)" <<<"$uit"
+}
+tls_geweigerd() {  # tls_geweigerd <argumenten...>: geen TLS-sessie
+  local uit; uit=$(tls_client "$@"); echo "$uit" | grep -E 'alert|error|Cipher is' | head -3
+  grep -q 'alert protocol version' <<<"$uit" && grep -q 'Cipher is (NONE)' <<<"$uit"
+}
 
 # Robottokens via web (die rol mag tokens maken); geen container voor Traefik (enable=false).
 robot() {
@@ -111,6 +147,10 @@ done
 WACHT=1 controle "200 vanaf een adres in de bronnen en in de tokenwhitelist" \
   buiten "$toegestaan" "$token_a" 200
 # Een kop van de client vervangt het geheim niet: Traefik overschrijft hem, dus 200 van de applicatie.
+controle "TLS: client met ML-KEM kiest X25519MLKEM768" tls_groep X25519MLKEM768 -tls1_3 -groups X25519MLKEM768:X25519
+controle "TLS: client zonder ML-KEM valt terug op X25519" tls_groep X25519 -tls1_3 -groups X25519
+controle "TLS: client met alleen P-256 valt terug op P-256" tls_groep "(ECDH, )?prime256v1" -tls1_3 -groups P-256
+controle "TLS: client met alleen TLS 1.2 wordt geweigerd" tls_geweigerd -tls1_2
 controle "200 ondanks een vervalste of lege kop X-Botenloods-Proxy van de client" \
   buiten "$toegestaan" "$token_a" 200 "X-Botenloods-Proxy: vervalst" "x-botenloods-proxy:"
 controle "401 buiten de tokenwhitelist, ook met vervalste koppen" \
