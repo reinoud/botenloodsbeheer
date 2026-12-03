@@ -2,7 +2,7 @@
 
 **Status:** Aanvaard, 2026-10-30 (besluit van de stakeholder; architectuur §9, besluit 1)
 **Datum:** 2026-10-30
-**Versie:** v1.3.0
+**Versie:** v1.4.0
 **Stories:** BLB-022, BLB-023, BLB-038
 
 ## Context
@@ -22,6 +22,8 @@ Foundation raadde alleen passkeys aan. De stakeholder besloot op 2026-10-30 dat 
 **TOTP.** RFC 6238 (`pyotp`), zes cijfers, 30 seconden, een stap marge. Het geheim staat versleuteld in de database (Fernet, sleutel `TOTP_SLEUTEL` uit de omgeving, ADR-009). De beheerder scant een QR-code (segno) en activeert pas na één juiste code. De applicatie bewaart de laatst gebruikte tijdstap en weigert die tweede keer. Er komen geen herstelcodes; herstel loopt via een andere beheerder.
 
 **Brute force.** Traefik beperkt de inlog-endpoints per IP-adres (ADR-013). Daarnaast telt de applicatie per account opeenvolgende mislukte wachtwoord- en TOTP-pogingen. Na vijf weigert ze 15 minuten elke wachtwoordinlog voor dat account. Passkeyinlog blijft werken, dus de teller kan een beheerder met passkey niet buitensluiten.
+
+**Eenmalige challenge (#523).** De WebAuthn-challenge staat met het tijdstip van aanmaken in de ondertekende sessiecookie. Ze geldt 5 minuten en één keer: de web-app legt elke gebruikte challenge vast in `gebruikte_challenge` en weigert een tweede gebruik, ook met een oude kopie van de cookie. Bij elk gebruik verwijdert de web-app de rijen ouder dan 5 minuten; zo'n challenge is toch niet meer geldig.
 
 **Herstel.** Een andere beheerder kan voor een collega een herstellink maken. Dat trekt direct alle passkeys, het wachtwoord, het TOTP-geheim en alle sessies van de collega in. De collega stelt via de link opnieuw een methode in. De helper ziet nooit een wachtwoord of geheim en kan zijn eigen account niet zo herstellen. Elk herstel krijgt een logregel. Zijn alle drie hun toegang kwijt, dan gebruikt iemand met servertoegang het CLI-commando.
 
@@ -57,6 +59,7 @@ Intrekken hoogt de sessieversie op. Alle sessies van die beheerder eindigen, ook
 
 | Versie | Datum | Wijziging |
 |--------|-------|-----------|
+| v1.4.0 | 2026-12-03 | Eenmalige WebAuthn-challenge met tabel `gebruikte_challenge` (issue #523) |
 | v1.3.0 | 2026-11-18 | Rollen beheerder en kijker (ADR-015, issue #322) |
 | v1.2.1 | 2026-11-05 | Recente inlog ook voor blokkeren, deblokkeren en verwijderen (issue #12) |
 | v1.2.0 | 2026-10-31 | Rate limit per IP in Traefik in plaats van Nginx (Besluit stakeholder 2026-10-31, issue #29 (ADR-013)) |

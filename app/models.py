@@ -86,6 +86,16 @@ class Passkey(db.Model):
     beheerder: Mapped[Beheerder] = relationship(back_populates="passkeys")
 
 
+class GebruikteChallenge(db.Model):
+    """Een WebAuthn-challenge geldt één keer, ook met een oude kopie van de sessiecookie (#523).
+    Een rij blijft tot de challenge te oud is om nog te gelden."""
+
+    __tablename__ = "gebruikte_challenge"
+
+    challenge: Mapped[str] = mapped_column(String(100), primary_key=True)  # base64url uit de sessie
+    gebruikt_op: Mapped[datetime] = mapped_column(Tijdstip)
+
+
 class Uitnodiging(db.Model):
     __tablename__ = "uitnodiging"
 
