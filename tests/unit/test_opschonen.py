@@ -68,7 +68,8 @@ def test_oud_lid_weg_met_boten_fotos_en_wachtlijst(app):
     blijft = lid("1002", "Bert").id
     foto_erbij(boot(blijft, naam="Fuut").id, "foto-blijft")
 
-    assert opschonen.draai() == {"logregels": 0, "kijkers": 0, "leden": 1, "boten": 2, "fotos": 1, "imports": 0,
+    # logregels: boot.aangemaakt van beide boten en wachtlijst.toegevoegd (#525)
+    assert opschonen.draai() == {"logregels": 3, "kijkers": 0, "leden": 1, "boten": 2, "fotos": 1, "imports": 0,
                                  "koppelingen": 0}
     assert not bestaat(weg) and bestaat(blijft)
     assert db.session.get(Boot, eigen) is None and tel(Boot) == 1
@@ -137,13 +138,31 @@ def test_uitkomst_in_taakrun_en_technisch_log_zonder_persoonsgegevens(app):
     opschonen.draai()
     [run] = db.session.scalars(select(Taakrun).where(Taakrun.taak == opschonen.TAAK)).all()
     assert (run.status, run.aantallen) == ("geslaagd",
-                                           {"logregels": 0, "kijkers": 0, "leden": 1, "boten": 1, "fotos": 0,
+                                           {"logregels": 2, "kijkers": 0, "leden": 1, "boten": 1, "fotos": 0,
                                                 "imports": 0, "koppelingen": 0})
     [r] = log.regels(technisch=True, acties=("opschoning.",))
     assert (r.actor_naam, r.verwijzingen, r.gegevens) == (
         "opschoning", [f"taakrun:{run.id}"], run.aantallen)
     alles = " ".join(str((r.gegevens, r.verwijzingen)) for r in db.session.scalars(select(Logregel)))
-    assert f"lid:{weg}" in alles and "Lid 1001" not in alles
+    assert f"lid:{weg}" not in alles and "Lid 1001" not in alles and "Zeemeeuw" not in alles
+
+
+def test_logregels_over_het_oud_lid_en_zijn_boten_gaan_mee(app):
+    """#525: na het opschonen staat de naam van zijn boten in geen enkele logregel; de rest blijft."""
+    weg = lid("1001", "Lid 1001")
+    reiger = boot(weg.id, naam="Reiger").id
+    # Een boot die eerst geen eigenaar had: boot.aangemaakt verwijst dan alleen naar de boot.
+    db.session.add(Logregel(soort="mutatie", actor_soort="systeem", actor_naam="proef",
+                            actie="boot.aangemaakt", verwijzingen=[f"boot:{reiger}"], gegevens={"naam": "Reiger"}))
+    blijft = lid("1002", "Bert").id
+    boot(blijft, naam="Fuut")
+    db.session.commit()
+    zeg_op(weg, grens() - timedelta(days=1))
+    weg = weg.id
+    assert opschonen.draai()["logregels"] == 2
+    alles = " ".join(str((r.gegevens, r.verwijzingen)) for r in db.session.scalars(select(Logregel)))
+    assert "Reiger" not in alles and f"lid:{weg}" not in alles and f"boot:{reiger}" not in alles
+    assert "Fuut" in alles and f"lid:{blijft}" in alles
 
 
 def test_opgeschoond_oud_lid_komt_niet_terug_via_de_import(app):

@@ -4,7 +4,7 @@ plaats heeft, met hun boten en foto's. Ook verlopen bezettingsimports en naamkop
 niet zijn gebruikt (ADR-014 §3); een koppeling aan een verwijderd lid gaat mee met het lid. Draait dagelijks in de worker als botenloods_taken, de
 enige rol die logregels mag verwijderen (ADR-007).
 
-Kopieën: een lid staat in het log alleen als `lid:<id>`, zonder naam; foto's staan in de database
+Kopieën: logregels die naar een opgeschoond oud-lid of zijn boten verwijzen, gaan mee (#525); foto's staan in de database
 (ADR-008), niet op schijf; de wachtlijst volgt de boot via de cascade; de import maakt een
 opgeschoond oud-lid niet opnieuw aan: het valt buiten de termijn (leden.synchroniseer, #298). Back-ups vallen
 buiten de applicatie (besluit stakeholder 2026-10-30).
@@ -63,10 +63,15 @@ def opschonen(dag):
     # Een boot die intussen een andere eigenaar kreeg, valt hier buiten: DELETE leest de rij
     # opnieuw na het slot. Een oud-lid krijgt geen nieuwe boot of plaats (BLB-005, BLB-008); alleen
     # de import kan het weer actief maken, en die wacht op het importslot uit draai (#49).
-    boten = db.session.scalars(
-        delete(Boot).where(Boot.lid_id.in_(ids)).returning(Boot.afbeelding_id)
+    boten = db.session.execute(
+        delete(Boot).where(Boot.lid_id.in_(ids)).returning(Boot.id, Boot.afbeelding_id)
         .execution_options(synchronize_session=False)).all()
-    fotos = [f for f in boten if f is not None]
+    fotos = [b.afbeelding_id for b in boten if b.afbeelding_id is not None]
+    # Regels over het oud-lid of zijn boten gaan mee: daarin staat de bootnaam (#525, besluit 2026-12-03).
+    weg = [f"lid:{i}" for i in ids] + [f"boot:{b.id}" for b in boten]
+    if weg:
+        logregels += db.session.execute(
+            delete(Logregel).where(Logregel.verwijzingen.overlap(weg))).rowcount
     db.session.execute(delete(Afbeelding).where(Afbeelding.id.in_(fotos))
                        .execution_options(synchronize_session=False))
     db.session.execute(delete(Lid).where(Lid.id.in_(ids))
