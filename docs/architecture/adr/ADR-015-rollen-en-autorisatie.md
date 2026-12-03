@@ -2,7 +2,7 @@
 
 **Status:** Besloten door Foundation, 2026-11-18; open vraag 1 beantwoord door besluit 8 (2026-11-18); koppeling met een lid 2026-11-20; schermen volgens BV-96 (2026-11-20)
 **Datum:** 2026-11-18
-**Versie:** v1.3.1
+**Versie:** v1.3.2
 **Stories:** BLB-050, BLB-051; issues #322, #348, #353
 
 ## Context
@@ -63,7 +63,7 @@ Een account kan aan een lid gekoppeld zijn, optioneel (issue #353, besluiten sta
 
 **Log.** Nieuw `beheerder.lid_gewijzigd` in `TECHNISCH`, met `gebruikersnaam` en `lid: [oud, nieuw]` als `lid:<id>` of null, alleen bij een wijziging; verwijzingen naar account en leden.
 
-**Opschoning (besluiten 1, 2 en 6).** Vóór de leden verwijdert één opdracht elke kijker met een gekoppeld oud-lid: `DELETE FROM beheerder WHERE rol = 'kijker' AND lid_id IN (oud-leden op dag) RETURNING id, gebruikersnaam, lid_id`. Daarna zou `SET NULL` de koppeling al gewist hebben. Omdat de voorwaarde in de `DELETE` staat, toetst PostgreSQL een rij opnieuw na een gelijktijdige rolwijziging of koppeling. `domein/leden` krijgt `oud_lid(dag)` als SQL-voorwaarde; een test eist gelijkheid met `is_oud_lid`. Beheerders blijven; een geblokkeerde kijker gaat weg. Passkeys, uitnodigingen en tokens gaan mee via de cascade; de sessie eindigt omdat `_sessiebeheerder` het account niet vindt. Per kijker: `beheerder.verwijderd`, actor taak `opschoning`, verwijzingen `beheerder:<id>` en `lid:<id>`, velden `gebruikersnaam` en `reden: "oud-lid"`. De aantallen krijgen `kijkers`. Core-`delete`, geen `session.delete`: dat leest alle kolommen. Rechten: ADR-007.
+**Opschoning (besluiten 1, 2 en 6).** Vóór de leden verwijdert één opdracht elke kijker met een gekoppeld oud-lid: `DELETE FROM beheerder WHERE rol = 'kijker' AND lid_id IN (oud-leden op dag) RETURNING id, gebruikersnaam, lid_id`. Daarna zou `SET NULL` de koppeling al gewist hebben. Omdat de voorwaarde in de `DELETE` staat, toetst PostgreSQL een rij opnieuw na een gelijktijdige rolwijziging of koppeling. `domein/leden` krijgt `oud_lid(dag)` als SQL-voorwaarde; een test eist gelijkheid met `is_oud_lid`. Beheerders blijven; een geblokkeerde kijker gaat weg. Passkeys, uitnodigingen en tokens gaan mee via de cascade; de sessie eindigt omdat `_sessiebeheerder` het account niet vindt. Per kijker: `beheerder.verwijderd`, actor taak `opschoning`, verwijzingen `beheerder:<id>` en `lid:<id>`, velden `gebruikersnaam` en `reden: "oud-lid"`. Wordt het lid in dezelfde run opgeschoond, dan gaat die regel mee (ADR-006, #525). De aantallen krijgen `kijkers`. Core-`delete`, geen `session.delete`: dat leest alle kolommen. Rechten: ADR-007.
 
 **Kijker.** De koppeling staat alleen op Gebruikers, in het technische log en op Status (ADR-010); die zijn voor een kijker dicht, en Profiel toont haar niet.
 
@@ -101,6 +101,7 @@ Bestand `0023_gebruiker_lid.py`, `down_revision = '0022'`. Upgrade: kolom `lid_i
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v1.3.2 | 2026-12-03 | De regel `beheerder.verwijderd` gaat mee als het lid in dezelfde run wordt opgeschoond | Issue #525, review sentinel |
 | v1.3.1 | 2026-11-20 | Eigen `actie` per knop op de accountpagina; koppelen zonder lid geeft 422 | Review Aegis op BV-96 |
 | v1.3.0 | 2026-11-20 | Schermen volgens BV-96: pagina per account met zoekstap; geen lidveld bij uitnodigen (vervangt besluit 4); besluit 7 alleen bij koppelen en rol wijzigen | Keuze stakeholder in BV-96 |
 | v1.2.1 | 2026-11-20 | Verduidelijkt: `uitnodigen` neemt het slot niet voor besluit 7 | Bouw van #353 |

@@ -2,7 +2,7 @@
 
 **Status:** Aanvaard, 2026-10-30
 **Datum:** 2026-10-30
-**Versie:** v1.8.0
+**Versie:** v1.9.0
 **Stories:** BLB-024, BLB-025, BLB-026, BLB-033, BLB-034, BLB-043, BLB-047
 
 ## Context
@@ -22,7 +22,7 @@ Er is één tabel `logregel`, alleen voor toevoegen. Daaruit komen twee logs.
 | verwijzingen | Array van tekst als `plaats:12`, `rek:3`, `boot:40`, `lid:7` |
 | gegevens | JSON met oud en nieuw, alleen voor velden die er mogen staan |
 
-**Schrijven.** Alleen `domein/log` schrijft, aangeroepen vanuit elke wijzigende domeinfunctie in dezelfde transactie. Een lijst met verboden velden (adres, telefoon, e-mail, tokenwaarde; de sleutels blijven als vangnet, ook nu `lid` geen adres, telefoon of e-mail meer heeft) wordt bij schrijven gecontroleerd; bij die velden komt alleen "gewijzigd" in het log. Een lid staat in het log als verwijzing (`lid:7`), niet met naam. De opslag bevat die verwijzing en geen naam. Het log toont bij het tonen de naam van het lid zolang het lid bestaat (zie Leesbaar tonen); na het opschonen is het lid weg en toont het log de verwijzing zoals ze is (bouw slice 9, #174). Zo blijft na opschonen geen naam achter in logregels die nog niet 5 jaar oud zijn. De naam van een boot kan in jongere regels blijven staan; die is openbaar op de plaatspagina.
+**Schrijven.** Alleen `domein/log` schrijft, aangeroepen vanuit elke wijzigende domeinfunctie in dezelfde transactie. Een lijst met verboden velden (adres, telefoon, e-mail, tokenwaarde; de sleutels blijven als vangnet, ook nu `lid` geen adres, telefoon of e-mail meer heeft) wordt bij schrijven gecontroleerd; bij die velden komt alleen "gewijzigd" in het log. Een lid staat in het log als verwijzing (`lid:7`), niet met naam. De opslag bevat die verwijzing en geen naam. Het log toont bij het tonen de naam van het lid zolang het lid bestaat (zie Leesbaar tonen); bij het opschonen gaan de logregels die naar het oud-lid of naar een van zijn verwijderde boten verwijzen mee (#525, besluit stakeholder 2026-12-03). Zo blijft na opschonen geen naam van het lid of van zijn boten achter in logregels die nog niet 5 jaar oud zijn.
 
 **Afscherming.** De applicatie heeft geen functie om logregels te wijzigen of te verwijderen. De database-gebruiker van de applicatie heeft op `logregel` alleen `INSERT` en `SELECT`. De opschoning draait in de worker met een aparte database-gebruiker die ook `DELETE` mag. Een fout in de webcode kan het log zo niet aantasten.
 
@@ -52,8 +52,8 @@ Elke beheerder ziet beide logs helemaal. Een kijker ziet geen van beide, alleen 
 1. Logregels met een tijdstip van meer dan 5 jaar geleden verwijderen.
 2. Kijkers verwijderen met een gekoppeld oud-lid, vóór de leden (ADR-015).
 3. Oud-leden zoeken waarvan de startdatum (opzegdatum, of `uit_bron_op` als die ontbreekt, besloten door de stakeholder op 2026-10-30, architectuur §9 besluit 4) meer dan 5 jaar geleden ligt en waarvan geen boot een plaats heeft (besloten, besluit 3). De boten en foto's van het oud-lid gaan mee.
-4. Van die oud-leden de boten, foto's en het lid zelf verwijderen.
-5. Aantallen vastleggen in `taakrun` (taak `opschoning`: logregels, kijkers, leden, boten, foto's) en één logregel `opschoning.uitgevoerd` met alleen de aantallen en een verwijzing naar de run (BLB-026).
+4. Van die oud-leden de boten, foto's en het lid zelf verwijderen, met de logregels die naar het lid of naar een van die boten verwijzen (`lid:<id>`, `boot:<id>`). Zulke regels kunnen ook een ander lid noemen, zoals `boot.gewijzigd` bij een andere eigenaar; ze gaan toch mee (#525). Dat geldt ook voor de regel `beheerder.verwijderd` van een kijker uit stap 2 als zijn lid in dezelfde run wordt opgeschoond; dan blijft alleen het aantal in `taakrun`.
+5. Aantallen vastleggen in `taakrun` (taak `opschoning`: logregels, beide soorten samen, kijkers, leden, boten, foto's) en één logregel `opschoning.uitgevoerd` met alleen de aantallen en een verwijzing naar de run (BLB-026).
 
 De grens rekent met `jaren_terug`: een startdatum van precies 5 jaar geleden blijft staan. Een opgeschoond oud-lid komt niet terug, want de import neemt een nieuw lid met een opzegdatum alleen op als die hooguit 5 jaar geleden is, met dezelfde grens (ADR-004 stap 4, issue #298). Dezelfde startdatum en grens bepalen of een oud-lid binnen de bewaartermijn valt en dus als eigenaar te kiezen is (BLB-005); de bouw zet die in één functie in `domein/leden` die opschoning, import en keuzelijst delen. De wachtlijst volgt de boot via de cascade. Foto's staan in de database (ADR-008), dus er blijft geen bestand op schijf achter. De opschoning gebruikt geen `FOR UPDATE`. De import kan een oud-lid weer actief maken. Daarom neemt de opschoning naast haar eigen slot ook het importslot; loopt er een import, dan wacht ze tot de volgende ronde van de worker (#49).
 
@@ -81,6 +81,7 @@ Sinds issue #298 geeft een beheerder een oud-lid binnen de bewaartermijn een boo
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v1.9.0 | 2026-12-03 | De opschoning verwijdert ook de logregels die naar het opgeschoonde oud-lid of zijn boten verwijzen | Besluit stakeholder 2026-12-03, issue #525 |
 | v1.8.0 | 2026-11-20 | Opschoning van kijkers met een oud-lid; actie `beheerder.lid_gewijzigd` | Issue #353, besluiten stakeholder 2026-11-19 en 2026-11-20 |
 | v1.7.2 | 2026-11-19 | Een kijker ziet geen wachtlijstregels in het log (tabel Tonen: Boot, Plaats, Boten en Vrije plaatsen tonen ze niet aan een kijker) | Besluit stakeholder op AEG-01, issue #322 |
 | v1.7.1 | 2026-11-19 | Bouw van #322: reden `oud-lid` en "Meer in het log" verborgen voor een kijker; "Gebruiker" geldt voor elke lezer | Issue #322 |
