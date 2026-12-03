@@ -198,6 +198,15 @@ def _weiger(reden, token, endpoint, ip, status=401):
     raise Geweigerd(reden, status)
 
 
+def controleer_proxy(kop, ip, endpoint):
+    """Eist de geheime kop die Traefik op elke router naar api zet (#524). Geen of een foute kop:
+    logregel zonder de waarde en Geweigerd met 404, zodat een direct verzoek net zo antwoordt als
+    een onbekend pad."""
+    geheim = current_app.config["API_PROXY_GEHEIM"]
+    if not kop or not hmac.compare_digest(kop.encode(), geheim.encode()):
+        _weiger("zonder_proxy", None, endpoint, ip, 404)
+
+
 def controleer(authorization, ip, recht, endpoint):
     """Controle per aanroep in de volgorde van ADR-005. Geeft het token of gooit Geweigerd, met
     een logregel. 401 bij elke weigering behalve een ontbrekend recht (403): een token buiten de

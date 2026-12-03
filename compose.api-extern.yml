@@ -2,8 +2,9 @@
 # documentatie/beheer/api-van-buiten.md.
 #   docker compose -f docker-compose.yml -f compose.api-extern.yml up -d
 # Voegt alleen labels toe aan api, dat al op voorkant staat: een router op websecure met dezelfde
-# rate limits als intern. Traefik laat alleen adressen uit API_EXTERN_BRONNEN door (403); daarna
-# toetst de applicatie de whitelist van het token op het adres dat Traefik vaststelt.
+# rate limits als intern en dezelfde kop met het geheim van api (#524). Traefik laat alleen
+# adressen uit API_EXTERN_BRONNEN door (403); daarna toetst de applicatie de whitelist van het
+# token op het adres dat Traefik vaststelt.
 
 services:
   api:
@@ -16,5 +17,5 @@ services:
       - traefik.http.routers.${INSTALLATIE:-botenloods}-api-extern.tls=true
       - traefik.http.routers.${INSTALLATIE:-botenloods}-api-extern.tls.certresolver=${TRAEFIK_CERTRESOLVER:-}
       - traefik.http.routers.${INSTALLATIE:-botenloods}-api-extern.service=${INSTALLATIE:-botenloods}-api
-      - traefik.http.routers.${INSTALLATIE:-botenloods}-api-extern.middlewares=${INSTALLATIE:-botenloods}-nosniff,${INSTALLATIE:-botenloods}-externtoegang,${INSTALLATIE:-botenloods}-tokenrem,${INSTALLATIE:-botenloods}-iprem,${INSTALLATIE:-botenloods}-3mb
+      - traefik.http.routers.${INSTALLATIE:-botenloods}-api-extern.middlewares=${INSTALLATIE:-botenloods}-proxykop,${INSTALLATIE:-botenloods}-nosniff,${INSTALLATIE:-botenloods}-externtoegang,${INSTALLATIE:-botenloods}-tokenrem,${INSTALLATIE:-botenloods}-iprem,${INSTALLATIE:-botenloods}-3mb
       - traefik.http.routers.${INSTALLATIE:-botenloods}-api-extern.observability.accesslogs=false

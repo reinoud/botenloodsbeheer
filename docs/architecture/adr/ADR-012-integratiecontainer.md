@@ -2,7 +2,7 @@
 
 **Status:** Besloten door Foundation (besluiten stakeholder 2026-10-31)
 **Datum:** 2026-10-31
-**Versie:** v1.13.1
+**Versie:** v1.14.0
 **Stories:** BLB-006, BLB-007, BLB-008, BLB-009, BLB-029 tot en met BLB-035, BLB-037
 
 ## Context
@@ -20,7 +20,7 @@ Een aparte, vervangbare container doet alle imports en exports: leden ophalen en
 | `koppeling` | Traefik, integratie | `internal`, extern aangemaakt, vast subnet `KOPPELNET` (standaard `10.203.0.0/24`) |
 | `buiten` | integratie | Uitgaand verkeer naar e-boekhouden |
 
-Traefik heeft een niet gepubliceerd entrypoint `intern` op poort 8081, met een router die alleen `/api/v1/` vanaf `KOPPELNET` doorstuurt naar `api` (ADR-013). Het entrypoint op 443 kent geen route naar `api`. Zo gelden de rate limits en het vastgestelde clientadres uit ADR-005, en bereikt `integratie` `api` en `db` niet rechtstreeks.
+Traefik heeft een niet gepubliceerd entrypoint `intern` op poort 8081, met een router die alleen `/api/v1/` vanaf `KOPPELNET` doorstuurt naar `api` (ADR-013). Het entrypoint op 443 kent geen route naar `api`. Zo gelden de rate limits en het vastgestelde clientadres uit ADR-005, en bereikt `integratie` `api` en `db` niet rechtstreeks. Elke router naar `api` zet de kop `X-Botenloods-Proxy` met het geheim `API_PROXY_GEHEIM`; `api` geeft 404 op elk verzoek zonder die kop, behalve op `/health/` (#524, ADR-013). Een container op `achterkant` of `voorkant` die Traefik overslaat, komt dus niet langs de whitelist van een token.
 
 Wie de API op internet wil, voegt bewust `compose.api-extern.yml` toe (BLB-042, ADR-013).
 
@@ -74,6 +74,7 @@ Wie de API op internet wil, voegt bewust `compose.api-extern.yml` toe (BLB-042, 
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v1.14.0 | 2026-12-03 | `api` weigert verzoeken zonder de kop van Traefik (404, `api.geweigerd`) | Besluit stakeholder 2026-12-03, issue #524 |
 | v1.13.1 | 2026-12-01 | Webrol: `UPDATE (id)` op `lid` voor een rij-slot | Issue #44, migratie 0024 |
 | v1.13.0 | 2026-11-23 | Lidnummers van ongeldige records alleen in `taakrun`; het antwoord van `PUT /api/v1/leden` blijft ongewijzigd | Besluiten stakeholder 2026-11-23, issue #381, ADR-004 v2.11.0 |
 | v1.12.0 | 2026-11-23 | Een 404 van Traefik telt niet als fout van de API: elke minuut opnieuw, hooguit vijf keer, daarna het uur | Besluit stakeholder 2026-11-23, issue #372 |

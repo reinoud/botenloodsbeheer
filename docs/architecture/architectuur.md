@@ -1,7 +1,7 @@
 # Architectuur botenloodsbeheer
 
 **Project:** botenloodsbeheer
-**Versie:** v0.12.1
+**Versie:** v0.12.2
 **Datum:** 2026-11-20
 **Opgesteld door:** Foundation, Principal Architect
 **Status:** Concept, besluiten van de stakeholder verwerkt (2026-10-30 en 2026-10-31)
@@ -212,7 +212,7 @@ A staat los van de API en sluit issue #17. B gaat vóór C, omdat C het contract
 | API per ongeluk vanaf internet bereikbaar | Traefik | L | H | Entrypoint op 443 kent geen route naar `api`; router op `intern` alleen vanaf `KOPPELNET`; ontsluiten vraagt een apart compose-bestand; `api` zit op een intern netwerk | 012 |
 | CSRF op beheeracties | Webinterface | M | M | CSRF-token op elk formulier, sessiecookie `SameSite=Lax`, `Secure`, `HttpOnly` | 011 |
 | Inloggegevens van e-boekhouden in logs of statuspagina | Integratiecontainer, statuspagina | L | H | Alleen in de omgeving van `integratie`; de applicatie kent ze niet; een gemelde fout heeft een reden uit een vaste lijst | 004, 009, 012 |
-| Vervalst IP-adres via `X-Forwarded-For` | API | M | H | Flask vertrouwt precies één proxy (Traefik); Traefik vertrouwt geen binnenkomende header. Verkeer buiten Traefik om via `achterkant` blijft open (#20) | 005, 013 |
+| Vervalst IP-adres via `X-Forwarded-For` | API | M | H | Flask vertrouwt precies één proxy (Traefik); Traefik vertrouwt geen binnenkomende header. `api` weigert verzoeken zonder de geheime kop die Traefik zet (404), dus ook verkeer via `achterkant` of `voorkant` (#20, #524) | 005, 013 |
 | Andere dienst achter de gedeelde Traefik roept `api` of `web` rechtstreeks aan | Gedeelde Traefik | M | H | `web` en `api` alleen op netwerken van deze installatie, niet op het gedeelde netwerk van Traefik | 013 |
 | Codes of zoektermen in de toegangslog van de gedeelde Traefik | Traefik | M | M | Toegangslog van Traefik uit per router; de applicatie logt zonder querystring en code | 013 |
 
@@ -289,6 +289,7 @@ De intake gaat voor. Deze botsingen zijn niet gladgestreken; apex hoort de backl
 | Versie | Datum | Wijziging |
 |--------|-------|-----------|
 | v0.1.0 | 2026-10-30 | Eerste versie met ADR-001 tot en met ADR-011 |
+| v0.12.2 | 2026-12-03 | Issue #524: `api` eist de geheime kop van Traefik; restrisico #20 opgelost (§10 risicotabel; ADR-009 v1.6.0, ADR-012 v1.14.0, ADR-013 v1.6.0) |
 | v0.12.1 | 2026-12-01 | Issue #44: `UPDATE (id)` op `lid` voor `web` en `worker`, voor het slot bij het op de wachtlijst zetten (§8.2; ADR-007 v1.5.2, ADR-009 v1.5.1, ADR-012 v1.13.1, ADR-014 v0.2.10) |
 | v0.12.0 | 2026-11-20 | Issue #353: `beheerder.lid_id` (ADR-015 v1.2.0, ADR-006 v1.8.0, ADR-007 v1.5.0, ADR-010 v1.3.0) |
 | v0.11.0 | 2026-11-18 | Issue #322: rol beheerder of kijker (ADR-015) in §1 en de tabel `beheerder` |

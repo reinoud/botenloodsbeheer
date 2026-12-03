@@ -16,6 +16,7 @@ fout=$(mktemp)
 trap 'rm -f "$dummy" "$fout"' EXIT
 for v in BASIS_URL DB_API_WACHTWOORD DB_TAKEN_WACHTWOORD DB_WEB_WACHTWOORD DOMEIN \
          POSTGRES_PASSWORD SECRET_KEY TOTP_SLEUTEL; do echo "$v=x"; done > "$dummy"
+echo "API_PROXY_GEHEIM=dummy-dummy-dummy-dummy-dummy-dummy" >> "$dummy"
 extern=(docker compose --env-file "$dummy" -f docker-compose.yml -f compose.api-extern.yml config)
 for leeg in "-u API_EXTERN_BRONNEN" "API_EXTERN_BRONNEN="; do
   if env $leeg "${extern[@]}" -q 2>/dev/null; then
@@ -31,6 +32,20 @@ env -u API_TOKEN_BESTAND "${basis[@]}" | grep -qx "    file: $PWD/secrets/api_to
 API_TOKEN_BESTAND=./secrets/api_token.proef "${basis[@]}" \
   | grep -qx "    file: $PWD/secrets/api_token.proef" \
   || { echo "API_TOKEN_BESTAND komt niet in het tokenbestand van compose." >&2; exit 1; }
+
+# #524: api start niet zonder API_PROXY_GEHEIM, alleen api krijgt de waarde, en Traefik zet hem als
+# kop op beide routers naar api (intern en extern).
+grep -v '^API_PROXY_GEHEIM=' "$dummy" > "$fout"
+if env -u API_PROXY_GEHEIM docker compose --env-file "$fout" -f docker-compose.yml config -q 2>/dev/null; then
+  echo "Compose start zonder API_PROXY_GEHEIM." >&2; exit 1
+fi
+API_EXTERN_BRONNEN=192.0.2.0/24 "${extern[@]}" > "$fout"
+for router in api api-extern; do
+  grep -q "routers.botenloods-$router.middlewares: botenloods-proxykop," "$fout" \
+    || { echo "Router $router zet de kop met het geheim niet." >&2; exit 1; }
+done
+[ "$(grep -c '^      API_PROXY_GEHEIM:' "$fout")" = 1 ] \
+  || { echo "API_PROXY_GEHEIM staat niet in precies één dienst (api)." >&2; exit 1; }
 
 # De leden komen via de integratiecontainer met de stub (ADR-012), zoals in de
 # beheerdocumentatie. Een nieuw token in het bestand dat de container leest (secrets/api_token, of

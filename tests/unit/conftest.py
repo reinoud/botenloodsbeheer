@@ -11,6 +11,8 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from cryptography.fernet import Fernet
+from flask import Flask
+from flask.testing import FlaskClient
 from sqlalchemy import create_engine, text
 
 TEST_DB = "botenloods_test"
@@ -30,8 +32,12 @@ WEB = db_url("botenloods_web", os.environ["DB_WEB_WACHTWOORD"])
 TAKEN = db_url("botenloods_taken", os.environ["DB_TAKEN_WACHTWOORD"])
 API = db_url("botenloods_api", os.environ["DB_API_WACHTWOORD"])
 
+# Het geheim dat Traefik als kop X-Botenloods-Proxy op api zet (#524).
+PROXY_GEHEIM = "test-proxy-" + "p" * 30
+
 os.environ.update(
     APP_OMGEVING="test",
+    API_PROXY_GEHEIM=PROXY_GEHEIM,
     SECRET_KEY="test-" + "x" * 40,
     TOTP_SLEUTEL=Fernet.generate_key().decode(),
     BASIS_URL="http://localhost:8080",
@@ -40,6 +46,19 @@ os.environ.update(
     LEDENBRON="stub",
     LEDENBRON_STUB_BESTAND="tests/fixtures/leden.json",
 )
+
+
+class ClientViaTraefik(FlaskClient):
+    """Een testclient zoals Traefik hem naar api doorgeeft: met de kop die api eist (#524). Een
+    test voor een weigering haalt de kop weg met client.environ_base.pop(PROXY_KOP)."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.environ_base[PROXY_KOP] = PROXY_GEHEIM
+
+
+PROXY_KOP = "HTTP_X_BOTENLOODS_PROXY"
+Flask.test_client_class = ClientViaTraefik
 
 
 def nieuwe_database(naam):

@@ -15,7 +15,7 @@ Andere delen: [voorbeelden](voorbeelden.md) (images binnenhalen of zelf bouwen),
 | `db` | PostgreSQL 17 | `achterkant` |
 | `integratie` | haalt de leden uit de ledenbron | `koppeling`, `buiten` |
 
-`achterkant` en `buiten` maakt compose zelf. `voorkant` en `koppeling` maakt de beheerder vooraf, zodat de gedeelde Traefik ze kan opnemen. `web` en `api` staan nooit op het netwerk van Traefik met andere diensten: daar zou elke dienst `api` rechtstreeks kunnen aanroepen.
+`achterkant` en `buiten` maakt compose zelf. `voorkant` en `koppeling` maakt de beheerder vooraf, zodat de gedeelde Traefik ze kan opnemen. `web` en `api` staan nooit op het netwerk van Traefik met andere diensten: daar zou elke dienst `api` rechtstreeks kunnen aanroepen. Ook een container van deze installatie die Traefik overslaat, krijgt van `api` een 404: alleen Traefik zet de kop met `API_PROXY_GEHEIM`.
 
 ## Eisen aan de gedeelde Traefik
 
@@ -33,7 +33,7 @@ Aanbevolen, geen eis: zet op de drie entrypoints `http.encodedCharacters.allowEn
 
 De toegangslog van Traefik mag aan staan: elke router van de botenloods zet hem voor zichzelf uit. Een verzoek dat bij geen enkele router past, zoals `https://DOMEIN/api/...`, schrijft Traefik wel in zijn log. Dat geldt ook zolang `web` start of gestopt is: dan heeft `web` geen router, en komen alle paden, ook codes en zoektermen, in de log van de gedeelde Traefik.
 
-Traefik leest de Docker-socket. Wie die socket leest, heeft de rechten van root op de host. Laat Traefik daarom via een socketproxy lezen die alleen leesrechten op containers geeft, zoals in het voorbeeld. Ook met alleen leesrechten zijn via `inspect` alle omgevingsvariabelen van de containers leesbaar, dus ook de geheimen in `.env`. Geef de socketproxy daarom alleen aan Traefik.
+Traefik leest de Docker-socket. Wie die socket leest, heeft de rechten van root op de host. Laat Traefik daarom via een socketproxy lezen die alleen leesrechten op containers geeft, zoals in het voorbeeld. Ook met alleen leesrechten zijn via `inspect` alle omgevingsvariabelen van de containers leesbaar, dus ook de geheimen in `.env`. Dat geldt ook voor `API_PROXY_GEHEIM`, dat bovendien in de labels van `api` staat. Geef de socketproxy daarom alleen aan Traefik.
 
 Het voorbeeld pint beide images op een digest en draait beide diensten met een alleen-lezen bestandssysteem, zonder Linux-capabilities (`cap_drop: [ALL]`, alleen Traefik krijgt `NET_BIND_SERVICE` terug) en met `no-new-privileges`. De socketproxy heeft dan een `tmpfs` op `/tmp` en `/run` nodig; zonder die twee start hij niet. Neem die instellingen over. Houd de digests actueel, bijvoorbeeld met Dependabot voor Docker Compose.
 
@@ -100,6 +100,7 @@ Wachtwoorden en sleutels bevatten alleen letters en cijfers, want ze komen in ee
 | `TOTP_SLEUTEL` | Fernet-sleutel voor de TOTP-geheimen |
 | `POSTGRES_PASSWORD` | eigenaar van de database, alleen voor migraties |
 | `DB_WEB_WACHTWOORD`, `DB_TAKEN_WACHTWOORD`, `DB_API_WACHTWOORD` | databaserollen van `web`, `worker` en `api` |
+| `API_PROXY_GEHEIM` | geheim dat Traefik als kop `X-Botenloods-Proxy` op elk verzoek aan `api` zet; `api` geeft 404 op een verzoek zonder die kop, ook van een andere container op `achterkant` of `voorkant`. Verplicht, minstens 32 tekens; gebruik alleen letters en cijfers of `-` en `_`, want het staat in een label van Traefik, bijvoorbeeld `python3 -c 'import secrets;print(secrets.token_urlsafe(32))'`; alleen `api` leest het. Zonder waarde start `api` niet |
 | `API_INGESCHAKELD` | `true` of `false`; uit weigert elke aanroep; `web` toont de stand op de statuspagina |
 | `KOPPELNET` | subnet van `koppeling`, ook de standaardwhitelist van een robottoken |
 | `LEDENBRON`, `LEDENBRON_STUB_BESTAND`, `SYNC_TIJDSTIP`, `API_URL`, `EBOEKHOUDEN_USERNAME`, `EBOEKHOUDEN_CODE1`, `EBOEKHOUDEN_CODE2`, `BOOTAANTALLEN_SCHRIJVEN` | integratiecontainer, zie [integratiecontainer](integratiecontainer.md) |

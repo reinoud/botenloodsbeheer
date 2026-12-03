@@ -28,7 +28,7 @@ class _Masker(logging.Filter):
     def filter(self, record):
         try:
             bericht = record.getMessage()
-        except Exception:  # verkeerde logaanroep: zonder argumenten loggen, niet de aanroeper laten vallen (#533)
+        except Exception:  # noqa: BLE001  verkeerde logaanroep: zonder argumenten loggen, niet de aanroeper laten vallen (#533)
             bericht = str(record.msg)
         record.msg = re.sub(r"/\S*", lambda m: _zonder_code(m.group().split("?", 1)[0]), bericht)
         record.args = None

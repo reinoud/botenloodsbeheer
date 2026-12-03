@@ -1,7 +1,7 @@
 # API van buiten
 
-**Versie:** v1.2.0
-**Datum:** 2026-11-10
+**Versie:** v1.3.0
+**Datum:** 2026-12-03
 **Bronnen:** ADR-005, ADR-012, ADR-013, `compose.api-extern.yml`, `app/api/openapi.yaml`
 
 Standaard is de API alleen bereikbaar voor de integratiecontainer, via het entrypoint `intern` van Traefik. Een persoonlijk token of een koppeling buiten de installatie heeft de API op `https://DOMEIN/api/v1` nodig. Die zet je bewust open met `compose.api-extern.yml`. Zonder dat bestand geeft `https://DOMEIN/api/v1/ik` 404.
@@ -28,7 +28,7 @@ Ontbreekt `API_EXTERN_BRONNEN` of is hij leeg, dan start compose met dit bestand
 
 ## Twee whitelists
 
-Een aanroep van buiten gaat langs twee controles. Traefik laat alleen adressen uit `API_EXTERN_BRONNEN` door en geeft anders 403; zo'n weigering komt in geen log van de applicatie. Daarna toetst de applicatie de whitelist van het token, op het adres dat Traefik vaststelt. Een adres dat de client zelf in een kop als `X-Forwarded-For` meestuurt, telt niet. Een token buiten zijn whitelist krijgt 401, met een regel `api.geweigerd` in het technische log.
+Een aanroep van buiten gaat langs twee controles. Traefik laat alleen adressen uit `API_EXTERN_BRONNEN` door en geeft anders 403; zo'n weigering komt in geen log van de applicatie. Daarna toetst de applicatie de whitelist van het token, op het adres dat Traefik vaststelt. Traefik zet op elk verzoek aan `api` ook de kop `X-Botenloods-Proxy` met het geheim `API_PROXY_GEHEIM` en overschrijft een kop die de client zelf meestuurt; `api` geeft 404 op een verzoek zonder die kop. Een adres dat de client zelf in een kop als `X-Forwarded-For` meestuurt, telt niet. Een token buiten zijn whitelist krijgt 401, met een regel `api.geweigerd` in het technische log.
 
 Fouten van de applicatie zijn JSON met één veld `fout`, ook bij een onbekend pad (404), een methode die het pad niet kent (405) en een NUL-teken in de querystring (400). Een weigering door Traefik (403, 429, een te groot verzoek of een pad met `%2F`, `%5C`, `%25` of `%00`, 400) is platte tekst of leeg; lees daar alleen de status.
 
@@ -44,7 +44,7 @@ Van buiten gelden dezelfde grenzen als intern: 60 aanroepen per minuut per token
 
 ## Proef na een wijziging
 
-`tests/proxy/draai.sh` toetst met een losse Traefik en de echte `api` 200, 401 met vervalste koppen, 403, 429 en 404 zonder het bestand. Draai het na elke wijziging aan de labels van `api`, aan `compose.api-extern.yml` of aan de eisen aan Traefik. Het is een proef voor ontwikkelaars: hij vraagt een checkout van de repository en een lokaal image `botenloods-app`, en toetst een eigen losse Traefik, niet de gedeelde.
+`tests/proxy/draai.sh` toetst met een losse Traefik en de echte `api` 200, 401 met vervalste koppen (ook een vervalste `X-Botenloods-Proxy`), 403, 429 en 404 zonder het bestand. Draai het na elke wijziging aan de labels van `api`, aan `compose.api-extern.yml` of aan de eisen aan Traefik. Het is een proef voor ontwikkelaars: hij vraagt een checkout van de repository en een lokaal image `botenloods-app`, en toetst een eigen losse Traefik, niet de gedeelde.
 
 ## De leesaanroepen
 
@@ -77,3 +77,4 @@ Start zonder `compose.api-extern.yml`: `docker compose up -d api`. Trek daarna d
 | v1.0.0 | 2026-11-03 | Eerste versie | BLB-042, slice 10 |
 | v1.1.0 | 2026-11-05 | Proef met een losse Traefik | Issue #53 |
 | v1.2.0 | 2026-11-10 | Boten krijgt `clubboot`; `eigenaar` is ook `null` bij een onbekende eigenaar | Issues #204 en #212 |
+| v1.3.0 | 2026-12-03 | Traefik zet de kop `X-Botenloods-Proxy`; `api` geeft 404 zonder die kop | Issue #524 |

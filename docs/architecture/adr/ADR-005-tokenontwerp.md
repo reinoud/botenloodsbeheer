@@ -2,7 +2,7 @@
 
 **Status:** Besloten door Foundation
 **Datum:** 2026-10-30
-**Versie:** v1.7.0
+**Versie:** v1.7.1
 **Stories:** BLB-029 tot en met BLB-035, BLB-037
 
 ## Context
@@ -58,13 +58,14 @@ Naam, whitelist en vervaldatum zijn niet te wijzigen: daarvoor maakt de beheerde
 
 - De statuspagina toont tokens met `verloopt_op` binnen 31 dagen, met naam en datum, zonder waarde (BLB-037).
 - Een gelekte database geeft geen bruikbare tokens.
-- `ProxyFix` staat op één hop (`PROXY_HOPS` in `.env.example`, standaard 1). Een load balancer vóór Traefik geeft het clientadres door met het PROXY protocol, en `PROXY_HOPS` blijft dan 1 (ADR-013, issue #54). Een verkeerde waarde maakt de whitelist zinloos, dus aegis controleert dit bij elke installatiebeschrijving.
+- `ProxyFix` staat op één hop (`PROXY_HOPS` in `.env.example`, standaard 1). Een load balancer vóór Traefik geeft het clientadres door met het PROXY protocol, en `PROXY_HOPS` blijft dan 1 (ADR-013, issue #54). Een verkeerde waarde maakt de whitelist zinloos, dus aegis controleert dit bij elke installatiebeschrijving. `ProxyFix` is niet de enige grens: het adres is alleen betrouwbaar voor een verzoek dat via Traefik komt, en `api` weigert elk ander verzoek met 404 (kop `X-Botenloods-Proxy`, #524, ADR-013).
 - Aegis reviewt tokens en de IP-controle vóór de commit (overlay §4).
 
 ## Wijzigingslog
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v1.7.1 | 2026-12-03 | Verwijzing naar de geheime kop van Traefik bij `ProxyFix` | Issue #524 |
 | v1.7.0 | 2026-11-18 | Persoonlijk token alleen voor de rol beheerder; migratie 0022 geeft `botenloods_api` ook `SELECT (rol)` | ADR-015, issue #322 |
 | v1.6.0 | 2026-11-12 | Robottoken weigert een whitelistreeks breder dan /8 (IPv4) of /32 (IPv6) | Besluit stakeholder 2026-11-12, issue #243 |
 | v1.5.0 | 2026-11-09 | Recht `persoonsgegevens` vervalt; migratie 0018 trekt tokens in die alleen dat recht hadden | Besluiten stakeholder 2026-11-08 en 2026-11-09, issue #180 |

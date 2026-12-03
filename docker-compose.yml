@@ -147,6 +147,8 @@ services:
       <<: *omgeving
       DIENST: api
       PROXY_HOPS: ${PROXY_HOPS:-1}
+      # Alleen api kent het geheim; Traefik zet het als kop X-Botenloods-Proxy (#524, ADR-013).
+      API_PROXY_GEHEIM: ${API_PROXY_GEHEIM:?API_PROXY_GEHEIM ontbreekt in .env; zie documentatie/beheer/installatie.md}
       DATABASE_URL: postgresql+psycopg://botenloods_api:${DB_API_WACHTWOORD}@db/botenloods
     networks: [achterkant, voorkant]
     # Geen router op websecure: alleen intern, en alleen vanaf het netwerk koppeling.
@@ -155,6 +157,9 @@ services:
       - traefik.docker.network=${INSTALLATIE:-botenloods}_voorkant
       - traefik.http.services.${INSTALLATIE:-botenloods}-api.loadbalancer.server.port=8000
       - traefik.http.middlewares.${INSTALLATIE:-botenloods}-nosniff.headers.contentTypeNosniff=true
+      # Zet het geheim op elk verzoek en overschrijft een kop die de client meestuurt (#524); api
+      # weigert met 404 wat de kop niet heeft. Op elke router naar api, ook in compose.api-extern.yml.
+      - traefik.http.middlewares.${INSTALLATIE:-botenloods}-proxykop.headers.customrequestheaders.X-Botenloods-Proxy=${API_PROXY_GEHEIM}
       # 60 per minuut per token (de hele header, AEG-01) en 300 per minuut per adres (ADR-005).
       - traefik.http.middlewares.${INSTALLATIE:-botenloods}-tokenrem.ratelimit.average=60
       - traefik.http.middlewares.${INSTALLATIE:-botenloods}-tokenrem.ratelimit.period=1m
@@ -168,7 +173,7 @@ services:
       - traefik.http.middlewares.${INSTALLATIE:-botenloods}-3mb.buffering.memRequestBodyBytes=3145728
       - traefik.http.routers.${INSTALLATIE:-botenloods}-api.rule=ClientIP(`${KOPPELNET:-10.203.0.0/24}`) && PathPrefix(`/api/v1/`)
       - traefik.http.routers.${INSTALLATIE:-botenloods}-api.entrypoints=intern
-      - traefik.http.routers.${INSTALLATIE:-botenloods}-api.middlewares=${INSTALLATIE:-botenloods}-nosniff,${INSTALLATIE:-botenloods}-tokenrem,${INSTALLATIE:-botenloods}-iprem,${INSTALLATIE:-botenloods}-3mb
+      - traefik.http.routers.${INSTALLATIE:-botenloods}-api.middlewares=${INSTALLATIE:-botenloods}-proxykop,${INSTALLATIE:-botenloods}-nosniff,${INSTALLATIE:-botenloods}-tokenrem,${INSTALLATIE:-botenloods}-iprem,${INSTALLATIE:-botenloods}-3mb
       - traefik.http.routers.${INSTALLATIE:-botenloods}-api.observability.accesslogs=false
     depends_on:
       migrate: {condition: service_completed_successfully}
