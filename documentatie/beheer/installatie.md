@@ -27,7 +27,16 @@ De labels zijn getest met `traefik:v3.7.18`. Een andere versie vraagt dat de pro
 - op geen van de drie `forwardedHeaders.trustedIPs` of `forwardedHeaders.insecure` zetten, zodat hij een binnenkomende `X-Forwarded-For` niet vertrouwt;
 - op alle drie `http.aliasHeadersStrategy=delete` zetten (`--entrypoints.<naam>.http.aliasheadersstrategy=delete`), zodat een kop als `X_Forwarded_For` niet ongewijzigd doorgaat;
 - aangesloten zijn op `<INSTALLATIE>_voorkant` en `<INSTALLATIE>_koppeling`;
+- de TLS-optie `modern` hebben, in de file provider (`--providers.file.filename=...`), zoals in `voorbeelden/traefik/tls.yml`: alleen TLS 1.3 met de curves `X25519MLKEM768`, `X25519`, `CurveP256` en `CurveP384`. Traefik kan een TLS-optie niet met labels definiëren, dus de routers van de botenloods verwijzen ernaar met `tls.options=modern@file`. Bestaat de optie niet, dan sluit Traefik elke verbinding op die routers: zet hem er dus vóór de update bij. De optie raakt alleen de routers van de botenloods, niet andere diensten;
 - een certresolver hebben die het certificaat van `DOMEIN` bij Let's Encrypt aanvraagt. In het voorbeeld heet die `letsencrypt` en gebruikt hij de TLS-challenge, dus poort 443 moet vanaf internet bereikbaar zijn en `DOMEIN` moet naar de host wijzen.
+
+**TLS controleren.** De optie volgt de aanbevelingen van NIST IR 8547 (hybride sleuteluitwisseling met ML-KEM tegen "harvest now, decrypt later") en TLSRef guideline 6.0, profiel modern (<https://configurator.tlsref.org/#server=traefik&version=3.2.1&config=modern&guideline=6.0>). Controleer met OpenSSL 3.5 of hoger, vanaf een host die `DOMEIN` bereikt:
+
+- `openssl s_client -connect DOMEIN:443 -tls1_3 -groups X25519MLKEM768`: toont `Negotiated TLS1.3 group: X25519MLKEM768`;
+- `openssl s_client -connect DOMEIN:443 -tls1_3 -groups X25519`: slaagt met X25519 (een client zonder ML-KEM valt terug op een klassieke groep; dat is bewust toegestaan);
+- `openssl s_client -connect DOMEIN:443 -tls1_2`: faalt met `alert protocol version`.
+
+Een client die TLS 1.2 gebruikt, zoals een oude browser of een oud script, kan de botenloods niet meer bereiken. Het certificaat blijft ECDSA of RSA; certificaten met ML-DSA komen pas aan bod zodra Let's Encrypt ze uitgeeft.
 
 Aanbevolen, geen eis: zet op de drie entrypoints `http.encodedCharacters.allowEncodedSlash`, `allowEncodedBackSlash`, `allowEncodedNullCharacter` en `allowEncodedPercent` op `false` (`--entrypoints.<naam>.http.encodedcharacters.<optie>=false`, zoals in het voorbeeld). Traefik weigert dan een pad als `/%2Finloggen` zelf met 400. De botenloods weigert zo'n pad ook zelf met 400, dus zonder de opties is de rate limit op inloggen niet te omzeilen. De opties raken wel andere diensten op dezelfde entrypoints, controleer eerst dat die geen gecodeerde schuine strepen nodig hebben.
 
@@ -43,7 +52,7 @@ Staat er een load balancer vóór Traefik, laat die dan het clientadres doorgeve
 
 Zolang `web` of `api` niet healthy is (opstarten, herstart, crash), haalt Traefik hun routers weg en antwoordt hij met een kale `404 page not found`. Het vangnet is een klein container dat dan antwoordt met `503 Service Unavailable`, `Retry-After: 30` en `Cache-Control: no-store`. Een browser krijgt een pagina met een kop en één alinea, een andere client JSON (`{"fout": "..."}`). Het is optioneel. Het voorbeeld staat in `documentatie/beheer/voorbeelden/vangnet/compose.yml` in de repository; de uitleg van het image staat in de README van [traefik-unavailable](https://github.com/reinoud/traefik-unavailable).
 
-Het vangnet draait in een eigen stack, zodat het blijft staan als de stack van de botenloods herstart. Het gebruikt het netwerk `<INSTALLATIE>_voorkant` uit stap 1. Kopieer het bestand naar `vangnet/compose.yml` naast `.env` en start het met dezelfde `.env` (`DOMEIN`, `INSTALLATIE`, `KOPPELNET`, `TRAEFIK_CERTRESOLVER`):
+Het vangnet gebruikt dezelfde TLS-optie `modern@file` als de routers van de botenloods (zie Eisen aan de gedeelde Traefik). Dat is nodig: bij verschillende TLS-opties op één host past Traefik de standaardopties toe, en dan is TLS 1.2 weer toegestaan. Het vangnet draait in een eigen stack, zodat het blijft staan als de stack van de botenloods herstart. Het gebruikt het netwerk `<INSTALLATIE>_voorkant` uit stap 1. Kopieer het bestand naar `vangnet/compose.yml` naast `.env` en start het met dezelfde `.env` (`DOMEIN`, `INSTALLATIE`, `KOPPELNET`, `TRAEFIK_CERTRESOLVER`):
 
 ```sh
 docker compose --env-file .env -f vangnet/compose.yml up -d

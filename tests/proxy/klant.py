@@ -43,7 +43,9 @@ def verbind(proxy=PROXY):
         # Zoals een load balancer: de PROXY v1-kop gaat vóór de TLS over de verbinding.
         sock.sendall(f"PROXY TCP4 {proxy} {host} 40000 {poort}\r\n".encode())
     if SCHEMA == "https":
-        sock = CONTEXT.wrap_socket(sock, server_hostname=host)
+        # SNI is de host uit de Host-kop zonder poort en zonder punt aan het eind, zoals een browser:
+        # met een ander SNI geeft Traefik 421 zodra de TLS-opties van beide verschillen (#545).
+        sock = CONTEXT.wrap_socket(sock, server_hostname=DOMEIN.split(":")[0].rstrip("."))
     verbinding = http.client.HTTPConnection(host, int(poort), timeout=10)
     verbinding.sock = sock
     return verbinding

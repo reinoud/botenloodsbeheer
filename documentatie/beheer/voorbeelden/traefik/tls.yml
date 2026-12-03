@@ -1,0 +1,14 @@
+# TLS-optie "modern" voor een gedeelde Traefik (ADR-013, #545): alleen TLS 1.3, met hybride
+# sleuteluitwisseling X25519MLKEM768 (ML-KEM, NIST IR 8547) eerst en klassieke curves als terugval.
+# Volgt TLSRef guideline 6.0, profiel modern: https://configurator.tlsref.org/#server=traefik&version=3.2.1&config=modern&guideline=6.0
+# Alleen de file provider kan een TLS-optie definiëren; de routers van de botenloods verwijzen
+# ernaar met tls.options=modern@file. Bestaat de optie niet, dan sluit Traefik elke verbinding op die routers.
+tls:
+  options:
+    modern:
+      minVersion: VersionTLS13
+      curvePreferences:
+        - X25519MLKEM768
+        - X25519
+        - CurveP256
+        - CurveP384

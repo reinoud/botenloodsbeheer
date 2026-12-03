@@ -16,6 +16,7 @@ services:
       - traefik.http.routers.${INSTALLATIE:-botenloods}-api-extern.entrypoints=websecure
       - traefik.http.routers.${INSTALLATIE:-botenloods}-api-extern.tls=true
       - traefik.http.routers.${INSTALLATIE:-botenloods}-api-extern.tls.certresolver=${TRAEFIK_CERTRESOLVER:-}
+      - traefik.http.routers.${INSTALLATIE:-botenloods}-api-extern.tls.options=modern@file
       - traefik.http.routers.${INSTALLATIE:-botenloods}-api-extern.service=${INSTALLATIE:-botenloods}-api
       - traefik.http.routers.${INSTALLATIE:-botenloods}-api-extern.middlewares=${INSTALLATIE:-botenloods}-proxykop,${INSTALLATIE:-botenloods}-nosniff,${INSTALLATIE:-botenloods}-externtoegang,${INSTALLATIE:-botenloods}-tokenrem,${INSTALLATIE:-botenloods}-iprem,${INSTALLATIE:-botenloods}-3mb
       - traefik.http.routers.${INSTALLATIE:-botenloods}-api-extern.observability.accesslogs=false

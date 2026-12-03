@@ -2,7 +2,7 @@
 
 **Status:** Besloten door Foundation (besluit stakeholder 2026-10-31, issue #29)
 **Datum:** 2026-10-31
-**Versie:** v1.6.0
+**Versie:** v1.7.0
 **Raakt:** ADR-001, ADR-002, ADR-005, ADR-008, ADR-009, ADR-010, ADR-012
 
 ## Context
@@ -28,7 +28,7 @@ Systeembeheerders draaien de applicatie naast andere diensten achter één Traef
 
 | Controle uit Nginx | Plek onder Traefik | Proef |
 |--------------------|--------------------|-------|
-| TLS 1.2 en hoger, certificaat | Entrypoint `websecure`, labels `tls=true` en `tls.certresolver=${TRAEFIK_CERTRESOLVER}`; standaard TLS-opties | `openssl s_client -tls1_1` faalt, `-tls1_2` slaagt met een geldig certificaat voor `DOMEIN` |
+| TLS 1.3 met hybride sleuteluitwisseling, certificaat (#545) | Entrypoint `websecure`, labels `tls=true`, `tls.certresolver=${TRAEFIK_CERTRESOLVER}` en `tls.options=modern@file` op elke router op `websecure`. De optie `modern` staat in de file provider van Traefik: `minVersion: VersionTLS13` en `curvePreferences` `X25519MLKEM768`, `X25519`, `CurveP256`, `CurveP384` (voorbeeld: `documentatie/beheer/voorbeelden/traefik/tls.yml`) | Met OpenSSL 3.5 of hoger: `openssl s_client -tls1_2` faalt (`alert protocol version`); `-tls1_3 -groups X25519MLKEM768` toont `Negotiated TLS1.3 group: X25519MLKEM768`; `-groups X25519` en `-groups P-256` slagen met die groep; een geldig certificaat voor `DOMEIN`. `tests/proxy/draai.sh` toetst dit |
 | Doorverwijzing van 80 | Router op `web` met middleware `redirectscheme` (permanent) | `curl -I http://DOMEIN/` geeft 301 of 308 naar https |
 | CSP, `nosniff`, Referrer-Policy, Permissions-Policy, HSTS, geen serverversie | Middleware `headers` op alle routers van `web` (HSTS 31536000, `customResponseHeaders.Server=""`); op `api` alleen `nosniff` | `curl -I` op `/`, op een 404 en op een 429: alle headers aanwezig, geen `Server: gunicorn` |
 | Rate limit inloggen: 30 per minuut per IP, burst 20, alleen POST (ADR-001) | Eigen router `Method(POST) && (PathPrefix(/inloggen) \|\| PathPrefix(/uitnodiging))` met hogere prioriteit, middleware `ratelimit` op het verbindingsadres | 25 POST's achter elkaar: vanaf de 21e 429; 25 keer GET geeft nooit 429 |
@@ -42,6 +42,8 @@ Systeembeheerders draaien de applicatie naast andere diensten achter één Traef
 | Logformaat `zonder_code`, geen codes en zoektermen (#5, #14) | Applicatie: Gunicorn schrijft de toegangslog met een eigen loggerklasse, in hetzelfde formaat, pad zonder querystring, `/uitnodiging/...` gemaskeerd op elke plek in het pad, ook na `//` of `/a/../` en in een absolute URI (#533), en in de foutlog van Gunicorn (#528), een pad met procentcodering tot het eerste `%` (#72), de eigen healthcheck niet. Traefik: `observability.accesslogs=false` op elke router | Per verzoek precies één regel in de log van `web` of `api`; na een zoekopdracht en een uitnodiging staan zoekterm en code nergens, ook niet in de log van Traefik |
 | Alleen Traefik bereikt `api` (#524, restrisico #20) | Middleware `proxykop` (`headers.customrequestheaders.X-Botenloods-Proxy=${API_PROXY_GEHEIM}`) als eerste op elke router naar `api`: `-api` en `-api-extern`. Traefik overschrijft een kop die de client meestuurt. De applicatie (alleen `DIENST=api`) vergelijkt met `hmac.compare_digest` vóór de tokencontrole; zonder of met een foute kop geeft zij 404 (JSON `Onbekend pad.`, niet de tekst van Traefik) en een logregel `api.geweigerd` met reden `zonder_proxy`, zonder de waarde van de kop. Uitgezonderd zijn de paden onder `/health/`, voor de healthcheck van Docker op `127.0.0.1` | Vanaf `web` of een andere container op `achterkant` of `voorkant`: `http://api:8000/api/v1/ik` geeft 404 van de applicatie; via Traefik (intern en extern) 200 of 401 van de applicatie, ook met een meegestuurde `X-Botenloods-Proxy`; zonder de middleware op een router 404 (`tests/proxy/draai.sh`) |
 | Health zonder rate limit (ADR-010) | `/health/*` via de algemene router van `web`, zonder `ratelimit`; Traefik stuurt alleen naar gezonde containers | 100 keer `/health/live` zonder 429; een gestopte of startende `web` geeft 404 (besluit stakeholder 2026-10-31) |
+
+**TLS-optie (#545).** Alleen TLS 1.3, volgens besluit stakeholder 2026-12-03. De curves volgen TLSRef guideline 6.0, profiel modern (`https://configurator.tlsref.org/#server=traefik&version=3.2.1&config=modern&guideline=6.0`; HSTS blijft 31536000 in plaats van de 63072000 van het profiel). De reden is NIST IR 8547 (final, oktober 2026): TLS is een vroege prioriteit tegen "harvest now, decrypt later", en hybride sleuteluitwisseling met ML-KEM (FIPS 203) is toegestaan als tussenstap (§3.2.1, §4.2). Een client zonder ML-KEM mag terugvallen op X25519 of P-256. Certificaten met ML-DSA vallen buiten scope tot Let's Encrypt ze uitgeeft. Het profiel vraagt een ECDSA-certificaat (P-256 of P-384); de certresolver in het voorbeeld laat het sleuteltype op de standaard van Traefik staan. Dat verschil is bewust niet opgelost in #545 (review aegis). Traefik 3.7.18 kan een TLS-optie niet met labels definiëren (de Docker-provider leest alleen verwijzingen); de optie staat daarom in de file provider en de routers verwijzen ernaar met `modern@file`. Een router die verwijst naar een optie die niet bestaat, krijgt geen terugval: Traefik sluit elke verbinding op die host. De gedeelde Traefik moet de optie dus hebben vóór de routers van deze versie starten. Ook zonder de optie kiest Traefik 3.7.18 (Go 1.27) al `X25519MLKEM768`, maar dan blijft TLS 1.2 open en kan een beheerder die `curvePreferences` zet ML-KEM ongemerkt uitzetten. Een client die een andere naam in de SNI zet dan in de `Host`-kop krijgt 421 zodra de TLS-opties van beide verschillen; een SNI met een punt aan het eind geeft een gesloten verbinding. Een browser doet geen van beide.
 
 **API van buiten (BLB-042).** `compose.api-extern.yml` voegt alleen labels toe aan `api`, dat al op `voorkant` staat. Zonder het bestand blijft de proef "`https://DOMEIN/api/v1/ik` geeft 404" gelden.
 
@@ -99,6 +101,7 @@ Proef (losse Traefik v3.7.17, herhaald op v3.7.18 met dezelfde uitkomst; Gunicor
 | Router `inloggen` ook op de gecodeerde vorm laten matchen | De regex moet de normalisatie van Werkzeug volgen |
 | `url_map.merge_slashes=False` | Werkt niet na het aanmaken van de `Map` (proef); alleen met een eigen `Map`-klasse |
 | Opties op het entrypoint als eis | Raakt andere diensten op de gedeelde Traefik |
+| TLS 1.2 en hoger laten staan, zonder `curvePreferences` | Geen vastlegging van ML-KEM; een beheerder kan het ongemerkt uitzetten (#545) |
 | Eigen `iprem` en `externtoegang` met `ipStrategy.depth` voor een load balancer | Vraagt `trustedIPs` op `websecure` en een `PROXY_HOPS` per route, terwijl `api` er één heeft |
 | Toegangslog van Traefik zonder `RequestPath` | Globale instelling van de gedeelde Traefik; raakt andere diensten en ligt buiten deze installatie |
 
@@ -116,6 +119,7 @@ Proef (losse Traefik v3.7.17, herhaald op v3.7.18 met dezelfde uitkomst; Gunicor
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v1.7.0 | 2026-12-03 | "TLS 1.2 en hoger" wordt TLS 1.3 met de TLS-optie `modern@file` (curves `X25519MLKEM768`, `X25519`, `CurveP256`, `CurveP384`), in het voorbeeld voor de gedeelde Traefik; verwijzing naar NIST IR 8547 en TLSRef guideline 6.0 modern; proef met `openssl s_client` in `tests/proxy/draai.sh` | Besluit stakeholder 2026-12-03, issue #545 |
 | v1.6.0 | 2026-12-03 | `api` eist de kop `X-Botenloods-Proxy` die Traefik zet (middleware `proxykop`, geheim `API_PROXY_GEHEIM`); 404 en `api.geweigerd` zonder die kop, `/health/` uitgezonderd; restrisico #20 opgelost | Besluit stakeholder 2026-12-03, issue #524 |
 | v1.5.4 | 2026-11-28 | Verwijzing naar `tests/proxy/padproeven.sh`, dat de padproeven herhaalt | Issue #454 |
 | v1.5.3 | 2026-11-27 | Versie van de proef: Traefik v3.7.18; padproeven herhaald met dezelfde uitkomst | Issue #447 |

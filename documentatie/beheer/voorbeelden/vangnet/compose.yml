@@ -31,6 +31,9 @@ services:
       - traefik.http.routers.${INSTALLATIE:-botenloods}-vangnet.entrypoints=websecure
       - traefik.http.routers.${INSTALLATIE:-botenloods}-vangnet.tls=true
       - traefik.http.routers.${INSTALLATIE:-botenloods}-vangnet.tls.certresolver=${TRAEFIK_CERTRESOLVER:-}
+      # Dezelfde TLS-optie als de routers van de app: bij verschillende opties op één host past Traefik
+      # voor alle routers van die host de standaardopties toe (TLS 1.2 weer toegestaan; #545).
+      - traefik.http.routers.${INSTALLATIE:-botenloods}-vangnet.tls.options=modern@file
       - traefik.http.routers.${INSTALLATIE:-botenloods}-vangnet.observability.accesslogs=false
       # De API: dezelfde voorwaarde als router -api in docker-compose.yml. Zonder Accept antwoordt
       # het vangnet in JSON, voor de integratiecontainer.
