@@ -2,7 +2,7 @@
 
 **Project:** botenloodsbeheer
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.66
+**Versie overlay:** v0.6.67
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-03
@@ -295,6 +295,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Op deze host is alleen `/bin/bash` 3.2. Een reviewer vergelijkt een oude shellregel met de verwachting, niet met een andere bash, tenzij de regie een andere bash noemt (#486).
 - Verwijs in een brief naar een overlayregel met een zoekterm (zoals `grep -n get_signing_serializer docs/PROJECT-OVERLAY.md`), niet met een regelnummer.
 - Een reviewer die een eigen test naast de suite draait, mount zijn scratchpad read-only op `/scratch` en draait `pytest -p tests.unit.conftest --rootdir /app -p no:cacheprovider /scratch/<bestand>` met `-e PYTHONPATH=/app`; nooit een mount in `tests/`, want die maakt een bestand in de werkmap.
+- Een eigen proef met `-p tests.unit.conftest` draai je los; een bestand uit `tests/unit/` draai je in een aparte aanroep zonder `-p`, anders registreert pytest de conftest dubbel (#533).
 - Bij een wijziging van een instelling van de Flask-sessie zoekt de reviewer naar sessiewaarden die ter plekke worden gewijzigd (`grep -rnE 'session(\.get\(|\[).*\.(append|update|pop)' app/`) en meldt of een wijziging stil verloren kan gaan (#419).
 - Krijgt een gedeelde foutafhandeling een nieuwe statuscode, noem dan in de opdracht elke bron van die code in de dienst (zoals CSRF en de nulbyteweigering) en of er per bron een unittest is (#364).
 - Raakt de diff alleen sjablonen en CSS, dan draait de reviewer de geraakte testbestanden en de mutant; de regie draait de volledige unitsuite één keer vóór de merge (#366).
@@ -702,6 +703,7 @@ Nog geen. Format: `/Users/reinoud/Projects/AI/Prompt Pack/00d. Generic Improveme
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.67 | 2026-12-03 | Eén regel (review): eigen proef met `-p tests.unit.conftest` los van bestanden uit `tests/unit/` draaien; uit de terugblik van aegis bij #533 | Lessen |
 | v0.6.66 | 2026-12-03 | Eén regel (review): per mutant van de regie de gemuteerde bestanden en falende tests in de reviewbrief; uit de terugblik van sentinel bij #540 | Lessen |
 | v0.6.65 | 2026-12-03 | Eén regel (E2E): backup vlak vóór `up` opnieuw controleren, poll van de integratie in het api-log als bewijs; uit de terugblik van pipeline bij #544 | Lessen |
 | v0.6.64 | 2026-12-03 | Zeven regels (Algemeen, Review, Migratie en database): merge en opruimen apart, groene suite op main in de reviewbrief, mutanten en extra tests mounten, proef in Gunicorn, wegwerpdatabase bij securityreview, lint in de testcontainer, volledige suite bij een nieuwe index; uit de terugblikken bij #522, #523, #525, #528 en #539 | Lessen |
