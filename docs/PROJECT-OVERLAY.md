@@ -2,7 +2,7 @@
 
 **Project:** botenloodsbeheer
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.68
+**Versie overlay:** v0.6.69
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-03
@@ -113,6 +113,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Zeg bij "hooguit N keer" of het om N pogingen of N herhalingen gaat (#372).
 - Keert een besluit een eerder besluit om, noem dan welke documenten meegaan: ADR, criteria in de backlog, handleiding, en het besluit bij Design System (#380).
 - Noem bij een herreview welke onderdelen de eerste review al akkoord gaf, zodat de reviewer alleen het herstel toetst (#380).
+- Noem bij een herstel dat een afgekeurde tussenversie vervangt zowel de regel in HEAD als de regel uit de afgekeurde versie, en zeg welke van de twee de mutant terugzet (#545).
 - De CSP staat als Traefik-label in `docker-compose.yml` (middleware `-kop`), niet in de app; een stack zonder Traefik heeft geen CSP (#380).
 - Lees `.env` nooit met `cat` of `grep`; noem alleen de sleutels (`cut -d= -f1 .env`) of controleer met `docker compose config --quiet` (#377).
 - Wat een kijker mag openen, staat in `KIJKER_TOEGESTAAN` in `app/web/__init__.py`; zoek een route daar op voordat een besluit of opdracht iets over de kijker zegt (#381).
@@ -372,7 +373,10 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Noem bij een gewijzigde gedeelde functie de andere aanroepers, of vraag de reviewer die na te lopen.
 - Noem bij een mutant op een controle in de route of het template dezelfde controle ook doet; is dat zo, lever dan een gecombineerde mutant op route en template, met de assert die moet falen.
 - Noem bij `draai.sh -k` een deel van de testnaam, niet de uitnodigingssoort, en controleer de selectie met `--collect-only`.
-- Een mutant op `tests/proxy/klant.py` of `tests/proxy/compose.traefik.yml` draait in een kopie met `docker-compose.yml`, `compose.api-extern.yml`, `docker/db-init.sh`, een leeg bestand `secrets/api_token` en `tests/proxy/`, alles uit de index (`git show :pad`).
+- Een mutant op `tests/proxy/klant.py` of `tests/proxy/compose.traefik.yml` draait in een kopie met `docker-compose.yml`, `compose.api-extern.yml`, `docker/db-init.sh`, een leeg bestand `secrets/api_token` en `tests/proxy/`, alles uit de index (`git show :pad`); zet het uitvoerbit op `docker/db-init.sh` (`chmod +x`) en neem elk bestand mee dat een gewijzigd compose-bestand mount (#545).
+- Wijzigt een TLS-optie, noem dan elke router en elk voorbeeldbestand op dezelfde host (zoals `documentatie/beheer/voorbeelden/vangnet/compose.yml`): verschillende TLS-opties op één host laten Traefik de standaardopties gebruiken voor alle routers van die host. Een proef via TLS zet het SNI gelijk aan de Host-kop (`tests/proxy/klant.py`), anders geeft Traefik 421 (#545).
+- Zeg bij een proef die een eigen clientimage nodig heeft welk image mag, op een digest; een image buiten de compose-bestanden werkt Dependabot niet bij (#545).
+- Wijzigt een gedeelde testhulp onder `tests/proxy/` (`klant.py`, `compose.traefik.yml`), dan draait de bouwer elk script dat hem gebruikt (`draai.sh` én `padproeven.sh`) en meldt beide uitkomsten. Draait een reviewer een eigen proef met containers, geef dan een eigen projectnaam die niet botst met `proxytest` en de dev-stack, en laat hem daarna `docker ps -a`, `docker network ls` en `docker volume ls` op die naam controleren (#545).
 - Een mutant op een controlefunctie in `tests/proxy/klant.py` draai je samen met een mutant op de labels die een antwoord van de applicatie oplevert; anders kan de mutant tegen een echte Traefik niet falen. Opruimen en controleren zijn aparte commando's.
 - Noem bij een configwijziging welke diensten (web, api, worker) de instelling lezen, zodat de reviewer niet hoeft te zoeken of een andere dienst geraakt wordt.
 - Een reviewer van de API proeft via Traefik vanaf het netwerk `koppeling` op `10.203.0.2:8081`, niet via `127.0.0.1:8080`: daar is geen router voor `/api/`. Traefik weigert `%2F`, `%5C`, `%25` en `%00` in het pad zelf (lege 400, `compose.dev.yml`); noem in de brief welke weigering van Traefik komt en welke van de applicatie.
@@ -706,6 +710,7 @@ Nog geen. Format: `/Users/reinoud/Projects/AI/Prompt Pack/00d. Generic Improveme
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.69 | 2026-12-03 | Vier regels (proxy): elk script draaien bij een gedeelde testhulp, eigen projectnaam bij een proef van de reviewer; mutantkopie met uitvoerbit en gemounte bestanden; TLS-optie per host en SNI gelijk aan Host; clientimage voor een proef; uit de terugblik van pipeline bij #545 | Lessen |
 | v0.6.68 | 2026-12-03 | Drie regels (bouw, review): volledige suite door de bouwer bij een gedeelde fixture, versienummer meegeven; mutant op elk gewijzigd compose-bestand; ruff in elke codereview; uit de terugblikken van bedrock en sentinel bij #524 | Lessen |
 | v0.6.67 | 2026-12-03 | Eén regel (review): eigen proef met `-p tests.unit.conftest` los van bestanden uit `tests/unit/` draaien; uit de terugblik van aegis bij #533 | Lessen |
 | v0.6.66 | 2026-12-03 | Eén regel (review): per mutant van de regie de gemuteerde bestanden en falende tests in de reviewbrief; uit de terugblik van sentinel bij #540 | Lessen |
