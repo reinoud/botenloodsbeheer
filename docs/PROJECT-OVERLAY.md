@@ -2,7 +2,7 @@
 
 **Project:** botenloodsbeheer
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.62
+**Versie overlay:** v0.6.63
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-02
@@ -455,6 +455,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - De E2E-basislijn noemt het aantal testfuncties per bestand (`grep -c '^def test_' tests/e2e/test_*.py`) naast het aantal geslaagd; `draai.sh` draait pytest meer dan eens. De volledige run duurt langer dan 600 seconden: wacht in twee until-lussen (#322).
 - Docker op de Mac van de stakeholder draait arm64; `uname -m` in de agentshell zegt x86_64 (Rosetta). Bouw de amd64-images voor trivy onder een eigen tag (`--platform linux/amd64`), nooit als `latest`. De E2E-stack draait het native image; controleer vóór de run met `docker image inspect -f '{{.Architecture}}' botenloods-app:latest` dat het arm64 is. Onder qemu haalt de worker zijn healthcheck niet en faalt de E2E (#344).
 - De E2E voor een release draait in een eigen project (`COMPOSE_PROJECT_NAME`, een vrij `KOPPELNET` zoals `10.213.0.0/24`, eigen `INSTALLATIE`) met `tests/e2e/compose.release.yml` (`DRAAI_OVERRIDE`; leegt `ports` en neemt de images uit `RELEASE_TAG`, verplicht bij elke compose-aanroep met dit bestand, ook `logs` en `down -v`; geen override in de scratchpad; `e2e` gebruikt het lokale `botenloods-e2e`, dus bouw dat eerst opnieuw als de release `tests/e2e/Dockerfile` of `tests/e2e/requirements.txt` wijzigt), en met native images `botenloods-app:<tag>` en `botenloods-integratie:<tag>` die vanaf de releasecommit zijn gebouwd. Controleer vooraf of `botenloods-app:latest` ouder is dan de laatste wijziging in `app/`; dan is het niet bruikbaar. Start het project met `API_TOKEN_BESTAND=./secrets/api_token.<project>`, vooraf aangemaakt met `install -m 600 /dev/null <pad>` en na `down -v` verwijderd; zonder eigen bestand stopt `draai.sh` (#368).
+- Controleer vóór een release-E2E met `pip freeze` in `botenloods-e2e` dat de versies gelijk zijn aan `tests/e2e/requirements.txt`; de aanmaakdatum van het image zegt daar niets over (#530).
 - Tijdens de release-E2E staat de werkmap op de releasecommit en wijzigt geen agent iets onder `app/`: `compose.dev.yml` mount `./app` met `--reload`, dus de run test de werkmap. Bewaar vóór `down -v` de logs van traefik, api en integratie en `docker inspect` van api in de scratchpad; zonder die logs is een eenmalige fout niet te verklaren (#368).
 - Een opdracht voor een release-E2E laat vóór de start de toestand van de dev-integratie vastleggen (de laatste regel `Import geslaagd` of `Import mislukt` in het log van `integratie`). Een 401 van vóór de run wordt gemeld, niet in de opdracht opgelost (#369).
 - Sinds #374 zet `draai.sh` op de dev-stack het oorspronkelijke tokenbestand terug en herstart `integratie`; een nieuw robottoken na de run is niet meer nodig. Bewijs voor "ook na het opruimen" bij een token is een leesquery op `naam` en `laatst_gebruikt_op` in `token` met een tijdstip na het opruimen, niet alleen de import direct na de herstart (#374). Noteer daarvoor het eindtijdstip van `down -v` of van het opruimen en wacht tot twee minuten erna (#377). De database en de containerlogs gebruiken UTC, de hostklok CET: reken het tijdstip om, en wacht in een lus met `date +%s` of python3, niet met `date -j` (#387).
@@ -692,6 +693,7 @@ Nog geen. Format: `/Users/reinoud/Projects/AI/Prompt Pack/00d. Generic Improveme
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.63 | 2026-12-03 | Eén regel (E2E): versies van `botenloods-e2e` controleren met `pip freeze` vóór een release-E2E; uit de terugblik van pipeline bij #530 | Lessen |
 | v0.6.62 | 2026-12-02 | Twee regels (Review): bekende rest in een reviewbrief, testdatabase verwijderen; uit de terugblikken bij #521 | Lessen |
 | v0.6.61 | 2026-12-02 | Drie regels: issues ophalen en hulpscripts in `werk/` (Algemeen), bestaande gegevens in een reviewbrief en aparte pytest-aanroepen voor een reviewer (Review); uit de terugblikken bij #103 en #519 | Lessen |
 | v0.6.60 | 2026-12-02 | Twee regels: zsh-modifier in een mountpad, mutantuitvoer bewaren en eigen `TEST_DB` voor een reviewer (Algemeen), bestaande gegevens bij een nieuwe weigerregel (Bouw); uit de terugblikken bij #512 | Lessen |
