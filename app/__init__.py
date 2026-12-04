@@ -76,10 +76,13 @@ def create_app(overrides=None):
             # kent het geheim (#524, ADR-013). De healthcheck van Docker komt zonder kop.
             if request.path.startswith("/health/"):
                 return
+            # Zonder Traefik kiest de aanroeper X-Forwarded-For zelf; log het verbindingsadres (#549).
+            adres = request.environ.get("werkzeug.proxy_fix.orig", {}).get("REMOTE_ADDR",
+                                                                            request.remote_addr)
             try:
-                tokens.controleer_proxy(request.headers.get("X-Botenloods-Proxy"),
-                                        request.remote_addr, request.path)
+                tokens.controleer_proxy(request.headers.get("X-Botenloods-Proxy"), adres, request.path)
             except tokens.Geweigerd:
+                request.environ["REMOTE_ADDR"] = adres  # dezelfde environ als de toegangslog
                 abort(404)
 
     @app.before_request
