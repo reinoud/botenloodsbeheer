@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from sqlalchemy import select
+from werkzeug.test import EnvironBuilder
 
 from app import create_app
 from app.config import ConfigFout
@@ -51,6 +52,28 @@ def test_foute_kop_404_en_de_waarde_komt_niet_in_het_log(client, kop):
     assert regel.gegevens["reden"] == "zonder_proxy"
     assert kop not in repr(regel.gegevens) or kop == ""
     assert PROXY_GEHEIM not in repr(regel.gegevens)
+
+
+def via_wsgi(client, kop):
+    """Roept de app aan zoals Gunicorn: de environ na afloop is wat de toegangslog leest."""
+    environ = EnvironBuilder("/api/v1/ik", headers={"X-Forwarded-For": "198.51.100.77"} | bearer("x" * 64),
+                             environ_base={"REMOTE_ADDR": "10.9.0.5"} | kop).get_environ()
+    status = []
+    b"".join(client.application(environ, lambda s, h, e=None: status.append(s)))
+    return status[0].split()[0], environ["REMOTE_ADDR"], [x.gegevens["ip"] for x in geweigerd()]
+
+
+@pytest.mark.api
+def test_zonder_kop_logt_het_verbindingsadres_niet_x_forwarded_for(client):
+    """#549: zonder Traefik kiest de aanroeper X-Forwarded-For zelf. De logregel en de toegangslog
+    tonen het verbindingsadres."""
+    assert via_wsgi(client, {}) == ("404", "10.9.0.5", ["10.9.0.5"])
+
+
+@pytest.mark.api
+def test_met_kop_blijft_het_adres_uit_x_forwarded_for(client):
+    """Via Traefik is het verbindingsadres dat van Traefik; daar telt X-Forwarded-For (ADR-013)."""
+    assert via_wsgi(client, {PROXY_KOP: PROXY_GEHEIM}) == ("401", "198.51.100.77", ["198.51.100.77"])
 
 
 @pytest.mark.api
