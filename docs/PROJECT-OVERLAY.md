@@ -2,10 +2,10 @@
 
 **Project:** botenloodsbeheer
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.69
+**Versie overlay:** v0.6.70
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
-**Bijgewerkt:** 2026-12-03
+**Bijgewerkt:** 2026-12-04
 
 Sjabloon: `/Users/reinoud/Projects/AI/Prompt Pack/00c. Project Overlay Template - v1.14.0.md`.
 
@@ -480,6 +480,8 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - De e2e-container krijgt dezelfde `TZ` als de app (`compose.dev.yml`), zodat `date.today()` in een E2E-test dezelfde dag geeft als de app (#449).
 - Start de unitsuite voor een release (circa 18 minuten) als eerste in de achtergrond; de trivy-builds mogen ernaast, de E2E pas daarna (#445).
 - Stopt `draai.sh` bij een release-E2E door een fout in het script vóór de eerste test (zoals bash 3.2 op regel 130, #486), dan meldt het agent dat en mag het één keer opnieuw draaien met een in het geheugen aangepaste kopie (`bash -c "$(sed ...)" tests/e2e/draai.sh`), zonder de repo te wijzigen. Het noemt de aanpassing in zijn resultaat; dat telt niet als herhaling van een mislukte test (#484).
+- Een wijziging aan `tests/e2e/draai.sh` wordt vóór de merge ook geproefd met `INSTALLATIE`, `COMPOSE_PROJECT_NAME` en `DRAAI_OVERRIDE=tests/e2e/compose.release.yml` van een eigen project, minstens tot de eerste pytest-run. Een vaste naam `botenloods` in een controle faalt anders pas bij de release (#554).
+- Zet bij een release na elke fase (unitsuite, Trivy, E2E, controle dev-integratie) de uitkomst direct als commentaar op het releaseissue. De scratchpad verdwijnt bij een herstart van de Mac; zo ging de eerste run van v2.7.8 verloren (#553).
 - Voor een release volstaat één E2E-run op een verse stack vanaf de releasecommit, zonder herhaling van een mislukte test. Besluit van de stakeholder, 2026-11-21 (#356); vervangt de twee runs uit #344 en #347.
 - Komt een native image voor de release-E2E volledig uit de cache, noem dan de aanmaakdatum en bevestig met `git log <vorige tag>..<releasecommit> -- <map>` dat de map niet is gewijzigd; anders bouw je met `--no-cache` (#398).
 - Het bewijs dat de dev-integratie na de release-E2E zonder 401 werkt, is de leesquery op `token.laatst_gebruikt_op` na het opruimen plus nul regels met `mislukt` of `401` in het integratielog sinds de laatste start. Een nieuwe regel `Import geslaagd` verschijnt alleen bij een importverzoek of de dagelijkse import (#421).
@@ -710,6 +712,7 @@ Nog geen. Format: `/Users/reinoud/Projects/AI/Prompt Pack/00d. Generic Improveme
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.70 | 2026-12-04 | Twee regels (release): `draai.sh` proeven in een eigen project; uitkomst per fase op het releaseissue; uit de terugblik van pipeline bij #553 en de afgebroken eerste run | Lessen |
 | v0.6.69 | 2026-12-03 | Vier regels (proxy): elk script draaien bij een gedeelde testhulp, eigen projectnaam bij een proef van de reviewer; mutantkopie met uitvoerbit en gemounte bestanden; TLS-optie per host en SNI gelijk aan Host; clientimage voor een proef; uit de terugblik van pipeline bij #545 | Lessen |
 | v0.6.68 | 2026-12-03 | Drie regels (bouw, review): volledige suite door de bouwer bij een gedeelde fixture, versienummer meegeven; mutant op elk gewijzigd compose-bestand; ruff in elke codereview; uit de terugblikken van bedrock en sentinel bij #524 | Lessen |
 | v0.6.67 | 2026-12-03 | Eén regel (review): eigen proef met `-p tests.unit.conftest` los van bestanden uit `tests/unit/` draaien; uit de terugblik van aegis bij #533 | Lessen |
