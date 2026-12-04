@@ -2,6 +2,22 @@
 
 Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.com/reinoud/botenloodsbeheer/releases). De nieuwste versie staat bovenaan.
 
+## 2.7.9 (2026-12-05)
+
+Onderhoudsversie (milestone "Proxyrestpunten en release v2.7.9"). Zonder migratie en zonder nieuwe instelling.
+
+**Images** (linux/amd64), gescand met trivy vóór de push:
+- `ghcr.io/reinoud/botenloods-app:2.7.9`
+- `ghcr.io/reinoud/botenloods-integratie:2.7.9`
+
+Ook beschikbaar onder de tags `2.7` en `latest`. Bij de release staat per image een SBOM in CycloneDX-formaat: `botenloods-app-2.7.9.cdx.json` en `botenloods-integratie-2.7.9.cdx.json`.
+
+**Bijwerken vanaf 2.7.8** (zie `documentatie/beheer/bijwerken.md`). Er is geen migratie en geen nieuwe instelling; alleen de images wisselen.
+
+**Opgelost**
+- Bij een verzoek aan `api` dat niet via Traefik komt, staat in de logregel `api.geweigerd` en in de toegangslog het adres van de verbinding. Eerder stond daar het adres dat de aanroeper zelf in `X-Forwarded-For` zette (#549).
+- De E2E-tests draaien weer in een eigen project met een eigen `INSTALLATIE` (#554).
+
 ## 2.7.8 (2026-12-03)
 
 Onderhoudsversie (milestone "Traefik, restpunten en release v2.7.8"). Zonder migratie, met een nieuwe verplichte instelling en een nieuwe eis aan Traefik.
