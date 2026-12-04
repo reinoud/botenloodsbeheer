@@ -40,8 +40,9 @@ if env -u API_PROXY_GEHEIM docker compose --env-file "$fout" -f docker-compose.y
   echo "Compose start zonder API_PROXY_GEHEIM." >&2; exit 1
 fi
 API_EXTERN_BRONNEN=192.0.2.0/24 "${extern[@]}" > "$fout"
+naam=${INSTALLATIE:-botenloods}  # routernamen volgen INSTALLATIE, zoals in docker-compose.yml (#554)
 for router in api api-extern; do
-  grep -q "routers.botenloods-$router.middlewares: botenloods-proxykop," "$fout" \
+  grep -q "routers.$naam-$router.middlewares: $naam-proxykop," "$fout" \
     || { echo "Router $router zet de kop met het geheim niet." >&2; exit 1; }
 done
 [ "$(grep -c '^      API_PROXY_GEHEIM:' "$fout")" = 1 ] \
