@@ -74,3 +74,35 @@ De migratienotitie van v3.7.18 noemt drie punten: een lengtegrens voor BasicAuth
 **CVE's in v3.7.18.** Geen van de vijf raakt ons (review aegis): we gebruiken geen Ingress-NGINX, ForwardAuth, Compress of BasicAuth, en GHSA-cp28-5662-543f vraagt een backend die padparameters weghaalt, wat Werkzeug niet doet.
 
 **Kanttekening.** De tellingen van de rate limit in de losse proef verschillen een paar verzoeken per run, omdat de zeven configuraties tegelijk draaiden en een eerdere POST een deel van de burst opmaakt. Elke serie bereikt de 429; de grens zelf is niet opnieuw geijkt (dat doet `draai.sh`). De lokale ontwikkelstack `botenloods` draaide ondertussen op v3.7.17 en is niet aangeraakt.
+
+## Herhaling v3.7.19
+
+**Datum:** 2026-12-10
+**Uitgevoerd door:** pipeline (issue #564)
+**Versie Traefik:** `traefik:v3.7.19` op `sha256:a6c0194d...` (`traefik version`: 3.7.19), gelijk aan Dependabot #561 en #562.
+
+**Opzet.** `botenloods-app:latest` herbouwd van `main` (na #557). Daarna `tests/proxy/draai.sh` en `tests/proxy/padproeven.sh` na elkaar, niet tegelijk, vanuit de worktree.
+
+| Proef | Uitkomst v3.7.19 | Gelijk aan v3.7.18 |
+|-------|------------------|--------------------|
+| `tests/proxy/draai.sh` | 28 controles geslaagd, 0 mislukt, 71 s, exitcode 0; geen restanten van `proxytest` in `docker ps -a`, `docker network ls` en `docker volume ls` | Ja. Het aantal is hoger dan de 24 van v3.7.18 omdat het script sindsdien groeide (#524, #545); elke controle slaagt |
+| `tests/proxy/padproeven.sh` | 138 controles geslaagd, 0 mislukt, 127 s, exitcode 0; geen restanten van `padtest` | Ja, alle verwachtingen uit het script (herhaling v3.7.18) ongewijzigd |
+
+De ontwikkelstack is herstart op v3.7.19 (alleen `traefik`). `/health/live` via Traefik geeft 200. Een losse aanroep van `/api/v1/ik` met het token via `traefik:8081` (de route van de integratie) geeft 200; de dagelijkse import zelf is niet opnieuw gestart (volgende ronde 03:00).
+
+**Review aegis.** v3.7.19 bevat alleen nieuwe versies van afhankelijkheden (quic-go, klauspost/compress, x/crypto) en raakt ADR-013 niet. v3.7.20 (2026-11-23, buiten de cooldown) lost GHSA-3rh5-223h-cpwr (high, Brotli in Compress), GHSA-42x2-976f-ph52 en GHSA-9657-c2gv-wjpj op. Volgens de overlay geldt de nieuwste versie die oud genoeg is, dus #564 gaat naar v3.7.20.
+
+## Herhaling v3.7.20
+
+**Datum:** 2026-12-10
+**Uitgevoerd door:** regie (issue #564)
+**Versie Traefik:** `traefik:v3.7.20` op `sha256:8301d6f6...` (`traefik version`: 3.7.20; annotatie `created` 2026-11-23).
+
+| Proef | Uitkomst v3.7.20 | Gelijk aan v3.7.19 |
+|-------|------------------|--------------------|
+| `tests/proxy/draai.sh` | Alle controles geslaagd, exitcode 0; geen restanten | Ja |
+| `tests/proxy/padproeven.sh` | 138 controles geslaagd, exitcode 0; geen restanten | Ja |
+
+De ontwikkelstack draait op v3.7.20 (alleen `traefik` herstart). `/health/live` via Traefik geeft 200; de poll van de integratie (`GET /api/v1/leden/importverzoek` via Traefik) geeft na de herstart 200, zonder 401.
+
+**Volgende stap.** v3.7.21 (2026-12-07) lost drie andere advisories op en valt op 2026-12-21 buiten de cooldown; zie het vervolgissue.

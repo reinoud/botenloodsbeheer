@@ -2,7 +2,7 @@
 
 **Status:** Besloten door Foundation (besluit stakeholder 2026-10-31, issue #29)
 **Datum:** 2026-10-31
-**Versie:** v1.7.2
+**Versie:** v1.7.3
 **Raakt:** ADR-001, ADR-002, ADR-005, ADR-008, ADR-009, ADR-010, ADR-012
 
 ## Context
@@ -60,7 +60,7 @@ De rate limit gebruikt dezelfde middlewares als `intern`, dus dezelfde grenzen. 
 
 Proeven met een losse Traefik: zonder het bestand 404; met het bestand 200 vanaf een adres in `API_EXTERN_BRONNEN` en in de whitelist van het token; 403 vanaf een adres buiten `API_EXTERN_BRONNEN`; 401 vanaf een adres binnen de bronnen maar buiten de tokenwhitelist, ook met `X-Forwarded-For` op een adres in die whitelist; 429 na 11 aanroepen in een seconde; compose start niet zonder `API_EXTERN_BRONNEN`. Forge schrijft `documentatie/beheer/api-van-buiten.md`.
 
-**Versie.** Getest en vereist is `traefik:v3.7.18` (proeven herhaald op 2026-11-27, zie `werk/traefik-proeven.md`). Een andere versie vraagt dat de proeven opnieuw slagen; `tests/proxy/padproeven.sh` herhaalt de padproeven met één commando.
+**Versie.** Getest en vereist is `traefik:v3.7.20` (proeven herhaald op 2026-12-10, zie `werk/traefik-proeven.md`). Een andere versie vraagt dat de proeven opnieuw slagen; `tests/proxy/padproeven.sh` herhaalt de padproeven met één commando.
 
 **Eisen aan de gedeelde Traefik.** Docker-provider met `exposedByDefault=false`, entrypoints `web` (80), `websecure` (443) en `intern` (8081, niet gepubliceerd), geen `forwardedHeaders.trustedIPs` of `insecure` op die drie, `http.aliasHeadersStrategy=delete` op die drie, aangesloten op beide netwerken, en een certresolver die certificaten bij Let's Encrypt aanvraagt (besluit stakeholder 2026-11-01).
 
@@ -83,7 +83,7 @@ Proef (losse Traefik met de optie op `websecure`, een client als load balancer):
 
 De applicatielaag beschermt elke installatie vanzelf, ook achter een bestaande Traefik zonder de opties. Geen route van de botenloods heeft procentcodering in het pad nodig: padparameters zijn getallen of tokens. Een nieuwe route met vrije tekst in het pad vraagt een nieuw besluit. De opties op het entrypoint zijn geen eis aan de gedeelde Traefik, omdat ze ook andere diensten op die entrypoints raken. `allowEncodedSemicolon`, `allowEncodedQuestionMark` en `allowEncodedHash` blijven bewust aan: de applicatielaag weigert ze al, aegis vond er geen omweg mee, en elke extra weigering raakt die andere diensten ook (review #65).
 
-Proef (losse Traefik v3.7.17, herhaald op v3.7.18 met dezelfde uitkomst; Gunicorn met Flask, lege bucket): `/%2Finloggen`, `/%2finloggen/code`, `/%2Fuitnodiging/abc`, `%5C`, `%00`, `%252F`, `/.%2F` en `GET /api%2Fv1/ik` geven 400 met elk van beide lagen; zonder lagen verwerkt Flask de inlog. Traefik decodeert `%2E` en gecodeerde letters zelf, dus `/%69nloggen` krijgt 429. `tests/proxy/padproeven.sh` herhaalt deze proeven en die met padparameters met één commando.
+Proef (losse Traefik v3.7.17, herhaald op v3.7.18, v3.7.19 en v3.7.20 met dezelfde uitkomst; Gunicorn met Flask, lege bucket): `/%2Finloggen`, `/%2finloggen/code`, `/%2Fuitnodiging/abc`, `%5C`, `%00`, `%252F`, `/.%2F` en `GET /api%2Fv1/ik` geven 400 met elk van beide lagen; zonder lagen verwerkt Flask de inlog. Traefik decodeert `%2E` en gecodeerde letters zelf, dus `/%69nloggen` krijgt 429. `tests/proxy/padproeven.sh` herhaalt deze proeven en die met padparameters met één commando.
 
 **Nieuwe omgevingsvariabelen.** `DOMEIN` (verplicht, gelijk aan de host uit `BASIS_URL`), `INSTALLATIE` (standaard `botenloods`, voor netwerk- en routernamen, uniek per host) en `TRAEFIK_CERTRESOLVER` (verplicht voor `web` in productie). `app/config.py` controleert `DOMEIN` en `TRAEFIK_CERTRESOLVER`. `INSTALLATIE` staat alleen in compose: de applicatie gebruikt de waarde niet, en bij een verkeerde waarde start compose niet, omdat het netwerk niet bestaat. `API_URL` wordt instelbaar in de config van de integratiecontainer, standaard `http://traefik:8081/api/v1`.
 
@@ -119,6 +119,7 @@ Proef (losse Traefik v3.7.17, herhaald op v3.7.18 met dezelfde uitkomst; Gunicor
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v1.7.3 | 2026-12-10 | Versie van de proef: Traefik v3.7.20 (v3.7.19 ook geproefd; v3.7.20 lost GHSA-3rh5-223h-cpwr, GHSA-42x2-976f-ph52 en GHSA-9657-c2gv-wjpj op); proeven herhaald met dezelfde uitkomst | Issue #564 |
 | v1.7.2 | 2026-12-10 | Verbindingsadres zonder geldige kop ook op `/health/` en bij een 500 | Review aegis bij #549, issue #557 |
 | v1.7.1 | 2026-12-04 | `zonder_proxy`: verbindingsadres in `api.geweigerd` en de toegangslog | Review aegis bij #524, issue #549 |
 | v1.7.0 | 2026-12-03 | "TLS 1.2 en hoger" wordt TLS 1.3 met de TLS-optie `modern@file` (curves `X25519MLKEM768`, `X25519`, `CurveP256`, `CurveP384`), in het voorbeeld voor de gedeelde Traefik; verwijzing naar NIST IR 8547 en TLSRef guideline 6.0 modern; proef met `openssl s_client` in `tests/proxy/draai.sh` | Besluit stakeholder 2026-12-03, issue #545 |
