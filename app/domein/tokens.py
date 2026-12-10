@@ -198,12 +198,16 @@ def _weiger(reden, token, endpoint, ip, status=401):
     raise Geweigerd(reden, status)
 
 
-def controleer_proxy(kop, ip, endpoint):
-    """Eist de geheime kop die Traefik op elke router naar api zet (#524). Geen of een foute kop:
-    logregel zonder de waarde en Geweigerd met 404, zodat een direct verzoek net zo antwoordt als
-    een onbekend pad."""
+def proxy_kop_geldig(kop):
+    """Is dit de geheime kop die Traefik op elke router naar api zet (#524)?"""
     geheim = current_app.config["API_PROXY_GEHEIM"]
-    if not kop or not hmac.compare_digest(kop.encode(), geheim.encode()):
+    return bool(kop) and hmac.compare_digest(kop.encode(), geheim.encode())
+
+
+def controleer_proxy(kop, ip, endpoint):
+    """Eist de geheime kop. Geen of een foute kop: logregel zonder de waarde en Geweigerd met
+    404, zodat een direct verzoek net zo antwoordt als een onbekend pad."""
+    if not proxy_kop_geldig(kop):
         _weiger("zonder_proxy", None, endpoint, ip, 404)
 
 

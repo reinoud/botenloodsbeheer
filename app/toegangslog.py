@@ -4,7 +4,7 @@ Eén regel per verzoek: adres, tijd, methode, pad, status en bytes. Het pad staa
 querystring (geen zoektermen) en de code van een uitnodiging is gemaskeerd. Een pad met
 procentcodering staat er tot het eerste %, zodat ook /%2Fuitnodiging/<code> geen code toont (#72). De healthcheck van
 Docker zelf (zonder proxy) komt er niet in. Het adres is dat van ProxyFix, dus van de client;
-bij een weigering zonder de kop van Traefik in api het verbindingsadres (#549).
+bij een verzoek aan api zonder geldige kop van Traefik het verbindingsadres, ook op /health/ (#549, #557).
 De foutlog van Gunicorn (gunicorn.error) krijgt hetzelfde masker, zonder querystring, op elk pad in
 het bericht (#528). De code wordt overal in een pad gemaskeerd, ook na // of /a/../ en in een
 absolute URI (#533).
