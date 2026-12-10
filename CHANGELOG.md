@@ -2,7 +2,7 @@
 
 Per versie de wijzigingen, gelijk aan de releasenotes op GitHub (https://github.com/reinoud/botenloodsbeheer/releases). De nieuwste versie staat bovenaan.
 
-## 2.7.9 (2026-12-05)
+## 2.7.9 (2026-12-10)
 
 Onderhoudsversie (milestone "Proxyrestpunten en release v2.7.9"). Zonder migratie en zonder nieuwe instelling.
 
@@ -17,6 +17,10 @@ Ook beschikbaar onder de tags `2.7` en `latest`. Bij de release staat per image 
 **Opgelost**
 - Bij een verzoek aan `api` dat niet via Traefik komt, staat in de logregel `api.geweigerd` en in de toegangslog het adres van de verbinding. Eerder stond daar het adres dat de aanroeper zelf in `X-Forwarded-For` zette (#549).
 - De E2E-tests draaien weer in een eigen project met een eigen `INSTALLATIE` (#554).
+
+**Onderhoud**
+- uv 0.13.10 in het image van de app (was 0.13.8), met de oplossing voor GHSA-vjvj-3m3f-fgmm (ernst laag). Alleen bouwgereedschap; de Python-pakketten blijven gelijk (#565).
+- Basisimage `python:3.14-slim` op Debian 13.8 en Python 3.14.11 (was 3.14.10) voor app en integratie, met beveiligingsupdates van glibc (CVE-2026-136270) en OpenSSL (CVE-2026-107494, CVE-2026-124709) (#566).
 
 ## 2.7.8 (2026-12-03)
 
