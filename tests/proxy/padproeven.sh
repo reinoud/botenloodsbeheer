@@ -13,7 +13,7 @@
 # Vier rondes met telkens een nieuwe Traefik (uit, aan, uit, aan): de opties voor gecodeerde
 # tekens staan uit (de standaard van Traefik) of aan (zoals in de beheerdocumentatie), en een
 # proef op routering telt pas na drie herstarts (overlay §4, Security en proxy).
-# De verwachte uitkomsten zijn die van v3.7.18 (werk/traefik-proeven.md, herhaling v3.7.18).
+# De verwachte uitkomsten zijn die van v3.7.20 (werk/traefik-proeven.md, herhaling v3.7.20).
 # Wijkt een andere versie bedoeld af, pas dan de verwachting hieronder aan, met de reden.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
