@@ -2,7 +2,7 @@
 
 **Project:** botenloodsbeheer
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.72
+**Versie overlay:** v0.6.73
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-04
@@ -298,6 +298,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 
 #### Review
 
+- Start een reviewer pas als de unitsuite klaar is, of geef een wachtcommando mee dat op `passed` of `failed` in het uitvoerbestand wacht (#557). Noem bij een review van een image het buildscript naast de logs en de platforms die de release bouwt (#567).
 - Op deze host is alleen `/bin/bash` 3.2. Een reviewer vergelijkt een oude shellregel met de verwachting, niet met een andere bash, tenzij de regie een andere bash noemt (#486).
 - Verwijs in een brief naar een overlayregel met een zoekterm (zoals `grep -n get_signing_serializer docs/PROJECT-OVERLAY.md`), niet met een regelnummer.
 - Een reviewer die een eigen test naast de suite draait, mount zijn scratchpad read-only op `/scratch` en draait `pytest -p tests.unit.conftest --rootdir /app -p no:cacheprovider /scratch/<bestand>` met `-e PYTHONPATH=/app`; nooit een mount in `tests/`, want die maakt een bestand in de werkmap.
@@ -537,6 +538,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 #### Security en proxy
 
 - Een wijziging in `.github/dependabot.yml` valideert de reviewer met `check-jsonschema --builtin-schema vendor.dependabot` in een venv in zijn scratchpad. Na de merge laat de regie de stakeholder per ecosysteem de eerstvolgende run in Insights, Dependabot nakijken ("Check for updates"). Bij `docker-compose` gaf `directories` een "unknown error" zonder log; gebruik daar één ingang per map (#230).
+- Herstart een dienst van de dev-stack vanuit een worktree met `docker compose -p botenloods --env-file /Users/reinoud/git/botenloods/.env -f docker-compose.yml -f compose.dev.yml up -d --no-deps <dienst>`; laat de integratiecontainer staan en controleer de import met de volgende poll in het log van `api` (#564).
 - Een proefscript van langer dan twee minuten (zoals `tests/proxy/padproeven.sh`, ±5 min) draait met `run_in_background`; start geen tweede run zolang `pgrep -f <script>` iets toont. Twee runs tegelijk laten elkaar falen (#454).
 - Gebruikt een proefscript een omgevingsvariabele van `tests/proxy/klant.py` (zoals `WACHT`), noem dan in de opdracht de functie die hem leest. Een herstel van een wacht- of herhaallus toets je eerst tegen een nep-upstream in de scratchpad (eerst 404, dan 200), met en zonder de variabele (#454).
 - Een rate-limitproef die op de burst rekent, noemt of routers een teller delen (`inloggen` en `uitnodiging` doen dat); kies bij twijfel "er komt een 429 van Traefik" in plaats van "na precies N" (#454).
@@ -582,6 +584,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Is de doelversie van een Dependabot-PR jonger dan de cooldown, neem dan de nieuwste versie die wel oud genoeg is en sluit de PR met een verwijzing naar het issue (#196).
 - Controleer bij elke Dependabot-PR de publicatiedatum van de doelversie tegen de cooldown van 14 dagen, en lees de PR-tekst op "Cooldown could not be applied". Voor images uit ghcr.io (zoals uv) werkt de cooldown niet vanzelf.
 - Geeft trivy een melding met oplossing in het basisimage en heeft de nieuwste digest van `python:3.14-slim` de fix, zet dan die digest, ook binnen de cooldown: de cooldown vertraagt alleen Dependabot, en het officiële image is vastgepind en wordt gescand (#124, #566). Controleer bij elke nieuwe digest van het basisimage of een `shortcut:`-regel in de Dockerfiles weg kan, en maak daarvan een restpunt (#567).
+- Controleer vóór een update van een image of pakket, ook bij een Dependabot-PR, of er een nieuwere versie is die de cooldown van 14 dagen haalt (`gh release list -R <eigenaar>/<project>` en de security-advisories). Kies de nieuwste versie die oud genoeg is, of leg vast waarom niet, en zeg in de opdracht wie de releasenotes leest: de bouwer of aegis (#564).
 - Noem bij een datum voor de cooldown van een image de bron: de annotatie `created`, de pushdatum op Docker Hub of de releasepagina. Ze kunnen een dag verschillen.
 - Staat een image op meer plekken dan Dependabot leest (zoals `tests/proxy/compose.traefik.yml`), noem dan alle plekken en neem ze mee in dezelfde wijziging.
 - Een uitzondering in `exclude-newer-package` noemt één einddatum: de waarde van `exclude-newer` waarbij hij vervalt, geen tweede kalenderdatum.
@@ -716,6 +719,7 @@ Nog geen. Format: `/Users/reinoud/Projects/AI/Prompt Pack/00d. Generic Improveme
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.73 | 2026-12-10 | Vier regels: nieuwste versie buiten de cooldown kiezen, reviewer na de unitsuite, buildscript en platforms bij een image-review, dev-stack herstarten vanuit een worktree; uit de terugblikken bij #557, #564 en #567 | Lessen |
 | v0.6.72 | 2026-12-10 | Vier regels: buildcommando's en `up` voor de release-E2E, nieuwe digest van het basisimage binnen de cooldown bij een trivy-melding, shortcut-regels nalopen, kopje Onderhoud; uit de terugblikken van pipeline en sentinel bij #560, #565 en #566 | Lessen |
 | v0.6.71 | 2026-12-05 | Proefregel `draai.sh` gesplitst in statische kop en deel tegen de stack; tekst met het oude gedrag bijwerken bij een fix; uit de terugblikken van sentinel en aegis bij #549 en #554 | Lessen |
 | v0.6.70 | 2026-12-04 | Twee regels (release): `draai.sh` proeven in een eigen project; uitkomst per fase op het releaseissue; uit de terugblik van pipeline bij #553 en de afgebroken eerste run | Lessen |
