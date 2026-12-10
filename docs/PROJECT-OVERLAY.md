@@ -2,7 +2,7 @@
 
 **Project:** botenloodsbeheer
 **Geldt voor:** alle agents in dit project
-**Versie overlay:** v0.6.71
+**Versie overlay:** v0.6.72
 **Beheer:** regie (hoofdsessie), na akkoord van de stakeholder
 **Status:** concept
 **Bijgewerkt:** 2026-12-04
@@ -67,6 +67,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Zoek in issues naar een versienummer of een andere term met een punt met `gh issue list --json number,title,body --jq`, niet met `--search`; de zoekfunctie van GitHub vindt zulke termen niet betrouwbaar.
 - Noem een criterium met zijn tekst of met de versie van de backlog erbij, niet alleen met een nummer.
 - Zoek bij een fix met `git grep -n '#<issue>' docs/ documentatie/` naar tekst die het oude gedrag beschrijft, en noem in de opdracht dat die in dezelfde commit wordt bijgewerkt (#549).
+- Een update van gereedschap of een basisimage staat in de CHANGELOG onder **Onderhoud**. Wijkt een besluit af van de actie in een issue, werk dan ook de secties Actie en Acceptatiecriteria bij, niet alleen het commentaar (#565).
 - Wijkt de bouw bewust af van een acceptatiecriterium, pas dan vóór de review het criterium in het issue aan en noem de bron die voorgaat.
 - Geef elk agent een eigen submap in de scratchpad (`<scratchpad>/<agent>-<taak>/`); de scratchpad wordt gedeeld tussen agents van dezelfde sessie.
 - Tekstwijzigingen in bestanden met python3, niet met sed (de sed-variant verschilt per omgeving).
@@ -483,6 +484,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Stopt `draai.sh` bij een release-E2E door een fout in het script vóór de eerste test (zoals bash 3.2 op regel 130, #486), dan meldt het agent dat en mag het één keer opnieuw draaien met een in het geheugen aangepaste kopie (`bash -c "$(sed ...)" tests/e2e/draai.sh`), zonder de repo te wijzigen. Het noemt de aanpassing in zijn resultaat; dat telt niet als herhaling van een mislukte test (#484).
 - Een wijziging in de statische kop van `tests/e2e/draai.sh` (alleen `docker compose config`) wordt vóór de merge geproefd met `INSTALLATIE` niet gezet, leeg en een eigen naam, samen met `COMPOSE_PROJECT_NAME` en `DRAAI_OVERRIDE=tests/e2e/compose.release.yml`, plus één mutant die de controle laat falen. Raakt de wijziging regels die tegen de stack draaien, dan geldt een proef in een eigen project tot de eerste pytest-run vóór de merge. Een vaste naam `botenloods` in een controle faalt anders pas bij de release (#554).
 - Zet bij een release na elke fase (unitsuite, Trivy, E2E, controle dev-integratie) de uitkomst direct als commentaar op het releaseissue. De scratchpad verdwijnt bij een herstart van de Mac; zo ging de eerste run van v2.7.8 verloren (#553).
+- Geef in een opdracht voor een release-E2E de buildcommando's letterlijk mee: `docker build --no-cache --platform linux/arm64 --target app -f docker/Dockerfile -t botenloods-app:<tag> .` en `docker build --no-cache --platform linux/arm64 -f integratie/Dockerfile -t botenloods-integratie:<tag> integratie`. Zonder `--target app` tagt de build de dev-stage. Geef ook het `up`-commando mee met de variabelen `COMPOSE_PROJECT_NAME`, `KOPPELNET`, `INSTALLATIE`, `DRAAI_OVERRIDE`, `RELEASE_TAG` en `API_TOKEN_BESTAND`: `docker compose -f docker-compose.yml -f compose.dev.yml -f $DRAAI_OVERRIDE up -d --no-build --wait` (#560).
 - Voor een release volstaat één E2E-run op een verse stack vanaf de releasecommit, zonder herhaling van een mislukte test. Besluit van de stakeholder, 2026-11-21 (#356); vervangt de twee runs uit #344 en #347.
 - Komt een native image voor de release-E2E volledig uit de cache, noem dan de aanmaakdatum en bevestig met `git log <vorige tag>..<releasecommit> -- <map>` dat de map niet is gewijzigd; anders bouw je met `--no-cache` (#398).
 - Het bewijs dat de dev-integratie na de release-E2E zonder 401 werkt, is de leesquery op `token.laatst_gebruikt_op` na het opruimen plus nul regels met `mislukt` of `401` in het integratielog sinds de laatste start. Een nieuwe regel `Import geslaagd` verschijnt alleen bij een importverzoek of de dagelijkse import (#421).
@@ -579,6 +581,7 @@ De regie loopt deze lijst na bij elke agentopdracht: altijd het deel Algemeen, d
 - Bij een sprong over minorversies van uv legt de reviewer de breaking changes uit de releasenotes naast `uv.lock` (archiefformaten, hashtypen) en naast de Python-versie in `/opt/venv`.
 - Is de doelversie van een Dependabot-PR jonger dan de cooldown, neem dan de nieuwste versie die wel oud genoeg is en sluit de PR met een verwijzing naar het issue (#196).
 - Controleer bij elke Dependabot-PR de publicatiedatum van de doelversie tegen de cooldown van 14 dagen, en lees de PR-tekst op "Cooldown could not be applied". Voor images uit ghcr.io (zoals uv) werkt de cooldown niet vanzelf.
+- Geeft trivy een melding met oplossing in het basisimage en heeft de nieuwste digest van `python:3.14-slim` de fix, zet dan die digest, ook binnen de cooldown: de cooldown vertraagt alleen Dependabot, en het officiële image is vastgepind en wordt gescand (#124, #566). Controleer bij elke nieuwe digest van het basisimage of een `shortcut:`-regel in de Dockerfiles weg kan, en maak daarvan een restpunt (#567).
 - Noem bij een datum voor de cooldown van een image de bron: de annotatie `created`, de pushdatum op Docker Hub of de releasepagina. Ze kunnen een dag verschillen.
 - Staat een image op meer plekken dan Dependabot leest (zoals `tests/proxy/compose.traefik.yml`), noem dan alle plekken en neem ze mee in dezelfde wijziging.
 - Een uitzondering in `exclude-newer-package` noemt één einddatum: de waarde van `exclude-newer` waarbij hij vervalt, geen tweede kalenderdatum.
@@ -713,6 +716,7 @@ Nog geen. Format: `/Users/reinoud/Projects/AI/Prompt Pack/00d. Generic Improveme
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v0.6.72 | 2026-12-10 | Vier regels: buildcommando's en `up` voor de release-E2E, nieuwe digest van het basisimage binnen de cooldown bij een trivy-melding, shortcut-regels nalopen, kopje Onderhoud; uit de terugblikken van pipeline en sentinel bij #560, #565 en #566 | Lessen |
 | v0.6.71 | 2026-12-05 | Proefregel `draai.sh` gesplitst in statische kop en deel tegen de stack; tekst met het oude gedrag bijwerken bij een fix; uit de terugblikken van sentinel en aegis bij #549 en #554 | Lessen |
 | v0.6.70 | 2026-12-04 | Twee regels (release): `draai.sh` proeven in een eigen project; uitkomst per fase op het releaseissue; uit de terugblik van pipeline bij #553 en de afgebroken eerste run | Lessen |
 | v0.6.69 | 2026-12-03 | Vier regels (proxy): elk script draaien bij een gedeelde testhulp, eigen projectnaam bij een proef van de reviewer; mutantkopie met uitvoerbit en gemounte bestanden; TLS-optie per host en SNI gelijk aan Host; clientimage voor een proef; uit de terugblik van pipeline bij #545 | Lessen |
