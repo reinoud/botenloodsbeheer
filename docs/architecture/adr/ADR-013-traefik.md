@@ -2,7 +2,7 @@
 
 **Status:** Besloten door Foundation (besluit stakeholder 2026-10-31, issue #29)
 **Datum:** 2026-10-31
-**Versie:** v1.7.1
+**Versie:** v1.7.2
 **Raakt:** ADR-001, ADR-002, ADR-005, ADR-008, ADR-009, ADR-010, ADR-012
 
 ## Context
@@ -110,7 +110,7 @@ Proef (losse Traefik v3.7.17, herhaald op v3.7.18 met dezelfde uitkomst; Gunicor
 - Een 429 van Traefik heeft de tekst `Too Many Requests` met `Retry-After`, zonder `Content-Type`. `TeVeel` in `app/api/openapi.yaml` noemt daarom geen mediatype. De integratiecontainer leest alleen de status.
 - Traefik geeft elke waarde van `Authorization` een eigen teller, ook headers die geen token zijn. Verzoeken zonder header delen één teller. De grens per IP blijft eronder.
 - Een 429 van Traefik en een 413 boven 3 MB komen in geen enkele toegangslog (architectuur §10.2, vraag 7).
-- #14 verdwijnt met de bouw: de querystring komt nooit in de log. #26 vervalt: er is geen foutlog van Nginx meer. #5 blijft open voor de foutlog van Flask. #20 is met #524 opgelost: `web`, `worker` en `migrate` bereiken `api` nog wel via `achterkant`, maar zonder het geheim geeft `api` 404. Het geheim staat alleen in de omgeving van `api` en in de labels van `api` (de gedeelde Traefik leest ze); wie de omgeving of de labels van die container kan lezen (root op de host, of de Docker-socket zonder socketproxy met leesrechten), kent het geheim. Ook het dashboard of de API van de gedeelde Traefik toont de waarde van de middleware; zet die niet open (review aegis, #524). Bij een weigering met reden `zonder_proxy` staat in de regel `api.geweigerd` en in de toegangslog het verbindingsadres, niet het adres uit `X-Forwarded-For` (#549). Een container die `api` rechtstreeks aanroept, kan per verzoek een regel `api.geweigerd` laten schrijven zonder rate limit van Traefik; dat kon al met een onbekend token en blijft een restrisico voor een overgenomen interne container.
+- #14 verdwijnt met de bouw: de querystring komt nooit in de log. #26 vervalt: er is geen foutlog van Nginx meer. #5 blijft open voor de foutlog van Flask. #20 is met #524 opgelost: `web`, `worker` en `migrate` bereiken `api` nog wel via `achterkant`, maar zonder het geheim geeft `api` 404. Het geheim staat alleen in de omgeving van `api` en in de labels van `api` (de gedeelde Traefik leest ze); wie de omgeving of de labels van die container kan lezen (root op de host, of de Docker-socket zonder socketproxy met leesrechten), kent het geheim. Ook het dashboard of de API van de gedeelde Traefik toont de waarde van de middleware; zet die niet open (review aegis, #524). Bij een verzoek aan `api` zonder geldige kop staat in de regel `api.geweigerd` (reden `zonder_proxy`) en in de toegangslog het verbindingsadres, niet het adres uit `X-Forwarded-For`; dat geldt ook voor `/health/` (zonder logregel) en voor een 500 als de logregel faalt (#549, #557). Een container die `api` rechtstreeks aanroept, kan per verzoek een regel `api.geweigerd` laten schrijven zonder rate limit van Traefik; dat kon al met een onbekend token en blijft een restrisico voor een overgenomen interne container.
 - De gedeelde Traefik leest de Docker-socket en heeft daarmee de rechten van root op de host. Dat is beheer van de host; de beheerdocumentatie raadt een socketproxy met leesrechten aan.
 - Na een herstart van `web` of `api` is geen herstart van de proxy meer nodig.
 - De middleware `25mb` buffert een upload op `/boten` en `/instellingen/logo` tot 25 MB in het geheugen van de gedeelde Traefik, ook zonder inlog. In het slechtste geval houdt elke open verbinding 25 MB vast zolang de upload duurt; de rate limit begrenst het aantal verzoeken, niet het aantal open verbindingen. Voor deze installatie aanvaardbaar; een lager geheugendeel vraagt een schrijfbare tijdelijke map in de gedeelde Traefik (review Aegis bij #190).
@@ -119,6 +119,7 @@ Proef (losse Traefik v3.7.17, herhaald op v3.7.18 met dezelfde uitkomst; Gunicor
 
 | Versie | Datum | Wijziging | Reden |
 |--------|-------|-----------|-------|
+| v1.7.2 | 2026-12-10 | Verbindingsadres zonder geldige kop ook op `/health/` en bij een 500 | Review aegis bij #549, issue #557 |
 | v1.7.1 | 2026-12-04 | `zonder_proxy`: verbindingsadres in `api.geweigerd` en de toegangslog | Review aegis bij #524, issue #549 |
 | v1.7.0 | 2026-12-03 | "TLS 1.2 en hoger" wordt TLS 1.3 met de TLS-optie `modern@file` (curves `X25519MLKEM768`, `X25519`, `CurveP256`, `CurveP384`), in het voorbeeld voor de gedeelde Traefik; verwijzing naar NIST IR 8547 en TLSRef guideline 6.0 modern; proef met `openssl s_client` in `tests/proxy/draai.sh` | Besluit stakeholder 2026-12-03, issue #545 |
 | v1.6.0 | 2026-12-03 | `api` eist de kop `X-Botenloods-Proxy` die Traefik zet (middleware `proxykop`, geheim `API_PROXY_GEHEIM`); 404 en `api.geweigerd` zonder die kop, `/health/` uitgezonderd; restrisico #20 opgelost | Besluit stakeholder 2026-12-03, issue #524 |

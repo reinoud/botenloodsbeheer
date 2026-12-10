@@ -54,13 +54,38 @@ def test_foute_kop_404_en_de_waarde_komt_niet_in_het_log(client, kop):
     assert PROXY_GEHEIM not in repr(regel.gegevens)
 
 
-def via_wsgi(client, kop):
+def wsgi_environ(kop, pad="/api/v1/ik"):
+    return EnvironBuilder(pad, headers={"X-Forwarded-For": "198.51.100.77"} | bearer("x" * 64),
+                          environ_base={"REMOTE_ADDR": "10.9.0.5"} | kop).get_environ()
+
+
+def via_wsgi(client, kop, pad="/api/v1/ik"):
     """Roept de app aan zoals Gunicorn: de environ na afloop is wat de toegangslog leest."""
-    environ = EnvironBuilder("/api/v1/ik", headers={"X-Forwarded-For": "198.51.100.77"} | bearer("x" * 64),
-                             environ_base={"REMOTE_ADDR": "10.9.0.5"} | kop).get_environ()
+    environ = wsgi_environ(kop, pad)
     status = []
     b"".join(client.application(environ, lambda s, h, e=None: status.append(s)))
     return status[0].split()[0], environ["REMOTE_ADDR"], [x.gegevens["ip"] for x in geweigerd()]
+
+
+@pytest.mark.api
+@pytest.mark.parametrize("kop,adres", [({}, "10.9.0.5"), ({PROXY_KOP: PROXY_GEHEIM}, "198.51.100.77")],
+                         ids=["zonder_kop", "met_kop"])
+def test_health_toont_zonder_kop_het_verbindingsadres(client, kop, adres):
+    """#557: /health/ slaat de proxycontrole over, maar de toegangslog schrijft een healthverzoek
+    met X-Forwarded-For wel. Zonder kop staat daar het verbindingsadres; geen logregel."""
+    assert via_wsgi(client, kop, "/health/live") == ("200", adres, [])
+
+
+@pytest.mark.api
+def test_een_fout_bij_het_loggen_toont_het_verbindingsadres(client, monkeypatch):
+    """#557: faalt de logregel (500), dan staat in de toegangslog toch het verbindingsadres."""
+    def fout():
+        raise RuntimeError("database weg")
+    monkeypatch.setattr(db.session, "commit", fout)
+    environ = wsgi_environ({})
+    with pytest.raises(RuntimeError):
+        client.application(environ, lambda s, h, e=None: None)
+    assert environ["REMOTE_ADDR"] == "10.9.0.5"
 
 
 @pytest.mark.api

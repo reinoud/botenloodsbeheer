@@ -73,16 +73,21 @@ def create_app(overrides=None):
         @app.before_request
         def alleen_via_traefik():
             # Containers op achterkant en voorkant bereiken api ook zonder Traefik; alleen Traefik
-            # kent het geheim (#524, ADR-013). De healthcheck van Docker komt zonder kop.
-            if request.path.startswith("/health/"):
+            # kent het geheim (#524, ADR-013).
+            kop = request.headers.get("X-Botenloods-Proxy")
+            if tokens.proxy_kop_geldig(kop):
                 return
-            # Zonder Traefik kiest de aanroeper X-Forwarded-For zelf; log het verbindingsadres (#549).
+            # Zonder Traefik kiest de aanroeper X-Forwarded-For zelf: het verbindingsadres in de
+            # logregel en in de toegangslog, die dezelfde environ leest (#549). Vóór de logregel en
+            # vóór /health/, zodat ook een healthverzoek en een 500 bij het loggen dit adres tonen (#557).
             adres = request.environ.get("werkzeug.proxy_fix.orig", {}).get("REMOTE_ADDR",
                                                                             request.remote_addr)
+            request.environ["REMOTE_ADDR"] = adres
+            if request.path.startswith("/health/"):
+                return  # de healthcheck van Docker komt zonder kop
             try:
-                tokens.controleer_proxy(request.headers.get("X-Botenloods-Proxy"), adres, request.path)
+                tokens.controleer_proxy(kop, adres, request.path)
             except tokens.Geweigerd:
-                request.environ["REMOTE_ADDR"] = adres  # dezelfde environ als de toegangslog
                 abort(404)
 
     @app.before_request
